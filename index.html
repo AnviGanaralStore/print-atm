@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Auto Print ATM</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+</head>
+<body class="bg-slate-100 min-h-screen flex items-center justify-center p-4 font-sans">
+
+  <div class="bg-white w-full max-w-md rounded-2xl shadow-lg p-6 space-y-5">
+    <!-- Header & Live Printer Status -->
+    <div class="flex items-center justify-between border-b pb-3">
+      <div>
+        <h1 class="text-xl font-bold text-slate-800">Smart Print ATM</h1>
+        <p class="text-xs text-slate-500">Upload • Pay via GPay • Auto Print</p>
+      </div>
+      <span id="printerStatus" class="text-xs font-semibold px-3 py-1 rounded-full bg-amber-100 text-amber-700">
+        Checking...
+      </span>
+    </div>
+
+    <!-- Step 1: Upload & Print Settings -->
+    <div id="setupSection" class="space-y-4">
+      <div>
+        <label class="block text-sm font-medium text-slate-700 mb-1">1. PDF ya Photo Chunein</label>
+        <input type="file" id="fileInput" accept=".pdf,image/png,image/jpeg"
+          class="w-full text-sm text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 border rounded-lg p-1" />
+        <p id="pageInfo" class="text-xs text-slate-500 mt-1 hidden"></p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Print Type</label>
+          <select id="printType" class="w-full border rounded-lg p-2.5 text-sm bg-white">
+            <option value="bw">Black & White (₹2/page)</option>
+            <option value="color">Color Print (₹10/page)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Copies</label>
+          <input type="number" id="copies" value="1" min="1" max="50"
+            class="w-full border rounded-lg p-2.5 text-sm" />
+        </div>
+      </div>
+
+      <div class="bg-slate-50 p-3 rounded-xl flex justify-between items-center border">
+        <span class="text-sm text-slate-600">Total Amount:</span>
+        <span id="displayTotal" class="text-xl font-bold text-slate-900">₹0</span>
+      </div>
+
+      <button id="payBtn" disabled
+        class="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 text-white font-semibold py-3 rounded-xl transition">
+        Proceed to GPay QR
+      </button>
+    </div>
+
+    <!-- Step 2: GPay Business QR Payment -->
+    <div id="paymentSection" class="hidden text-center space-y-4">
+      <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-800">
+        Exact <strong id="exactPayText">₹0.00</strong> hi pay karein taaki print apne aap shuru ho sake.
+      </div>
+
+      <div class="flex justify-center">
+        <div id="qrcode" class="p-3 bg-white border-2 border-slate-200 rounded-xl shadow-sm"></div>
+      </div>
+
+      <a id="upiIntentBtn" href="#"
+        class="block w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3 rounded-xl">
+        Open GPay / UPI App
+      </a>
+
+      <div id="liveOrderStatus" class="flex items-center justify-center gap-2 text-sm font-medium text-blue-600 pt-2">
+        <span class="animate-ping h-2.5 w-2.5 rounded-full bg-blue-600"></span>
+        <span>Payment ka intezar hai...</span>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getFirestore, collection, addDoc, doc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+    import { getStorage, ref, uploadBytes } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
+
+    // ====== APNI DETAILS YAHAN BHAREN ======
+    const firebaseConfig = {
+      apiKey: "YOUR_FIREBASE_API_KEY",
+      authDomain: "YOUR_PROJECT.firebaseapp.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT.appspot.com",
+      appId: "YOUR_APP_ID"
+    };
+    const GPAY_UPI_ID = "aapki-business-id@okicici"; // Apna GPay Business UPI ID daalein
+    const SHOP_NAME = "My Print Shop";
+    const RATE_BW = 2;
+    const RATE_COLOR = 10;
+    // =======================================
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const storage = getStorage(app);
+
+    let selectedFile = null;
+    let pageCount = 0;
+    let printerOnline = false;
+
+    const fileInput = document.getElementById("fileInput");
+    const printTypeEl = document.getElementById("printType");
+    const copiesEl = document.getElementById("copies");
+    const payBtn = document.getElementById("payBtn");
+
+    // 1. Live Printer Heartbeat Check (Shop PC online hai ya nahi)
+    onSnapshot(doc(db, "shop_status", "main"), (snap) => {
+      const badge = document.getElementById("printerStatus");
+      if (snap.exists()) {
+        const lastSeen = snap.data().lastSeen || 0;
+        const nowSec = Math.floor(Date.now() / 1000);
+        printerOnline = (nowSec - lastSeen) < 45;
+      } else {
+        printerOnline = false;
+      }
+
+      if (printerOnline) {
+        badge.textContent = "● Printer Online";
+        badge.className = "text-xs font-semibold px-3 py-1 rounded-full bg-emerald-100 text-emerald-700";
+      } else {
+        badge.textContent = "● Printer Offline";
+        badge.className = "text-xs font-semibold px-3 py-1 rounded-full bg-red-100 text-red-700";
+      }
+      updatePrice();
+    });
+
+    // 2. Automatic Page Counting (PDF & Image)
+    fileInput.addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      selectedFile = file;
+      const pageInfo = document.getElementById("pageInfo");
+      pageInfo.classList.remove("hidden");
+      pageInfo.textContent = "Pages count ho rahe hain...";
+
+      if (file.type === "application/pdf") {
+        const bytes = await file.arrayBuffer();
+        const pdfDoc = await PDFLib.PDFDocument.load(bytes);
+        pageCount = pdfDoc.getPageCount();
+      } else {
+        pageCount = 1; // Photo ke liye 1 page
+      }
+
+      pageInfo.textContent = `Detected Pages: ${pageCount}`;
+      updatePrice();
+    });
+
+    function updatePrice() {
+      const rate = printTypeEl.value === "color" ? RATE_COLOR : RATE_BW;
+      const copies = Math.max(1, parseInt(copiesEl.value) || 1);
+      const total = pageCount * rate * copies;
+      document.getElementById("displayTotal").textContent = `₹${total}`;
+      payBtn.disabled = !(selectedFile && pageCount > 0 && printerOnline);
+    }
+
+    printTypeEl.addEventListener("change", updatePrice);
+    copiesEl.addEventListener("input", updatePrice);
+
+    // 3. Upload File & Generate Unique GPay QR
+    payBtn.addEventListener("click", async () => {
+      payBtn.disabled = true;
+      payBtn.textContent = "Uploading File...";
+
+      const rate = printTypeEl.value === "color" ? RATE_COLOR : RATE_BW;
+      const copies = Math.max(1, parseInt(copiesEl.value) || 1);
+      const baseAmount = pageCount * rate * copies;
+
+      // Unique Paisa Trick (.01 se .99) taaki 2 customers ke payment mix na hon
+      const uniquePaisa = (Math.floor(Math.random() * 99) + 1) / 100;
+      const exactAmount = (baseAmount + uniquePaisa).toFixed(2);
+
+      const storagePath = `uploads/${Date.now()}_${selectedFile.name}`;
+      const storageRef = ref(storage, storagePath);
+      await uploadBytes(storageRef, selectedFile);
+
+      const orderDoc = await addDoc(collection(db, "print_orders"), {
+        fileName: selectedFile.name,
+        storagePath: storagePath,
+        pageCount: pageCount,
+        copies: copies,
+        printType: printTypeEl.value,
+        amount: parseFloat(exactAmount),
+        status: "pending",
+        createdAt: serverTimestamp()
+      });
+
+      // Switch to Payment Screen
+      document.getElementById("setupSection").classList.add("hidden");
+      document.getElementById("paymentSection").classList.remove("hidden");
+      document.getElementById("exactPayText").textContent = `₹${exactAmount}`;
+
+      const upiUrl = `upi://pay?pa=${GPAY_UPI_ID}&pn=${encodeURIComponent(SHOP_NAME)}&am=${exactAmount}&cu=INR&tn=${encodeURIComponent("Print-" + orderDoc.id.slice(0, 5))}`;
+      document.getElementById("upiIntentBtn").href = upiUrl;
+
+      new QRCode(document.getElementById("qrcode"), {
+        text: upiUrl,
+        width: 200,
+        height: 200
+      });
+
+      // 4. Listen for Payment & Print Completion
+      onSnapshot(doc(db, "print_orders", orderDoc.id), (snap) => {
+        const status = snap.data()?.status;
+        const statusEl = document.getElementById("liveOrderStatus");
+
+        if (status === "paid" || status === "printing") {
+          statusEl.className = "text-sm font-bold text-amber-600 pt-2";
+          statusEl.innerHTML = "Payment Received! Printer print nikal raha hai...";
+        } else if (status === "printed") {
+          statusEl.className = "text-base font-bold text-emerald-600 pt-2";
+          statusEl.innerHTML = "✅ Print Complete! Counter se apna print le lein.";
+        }
+      });
+    });
+  </script>
+</body>
+</html>
