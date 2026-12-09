@@ -1,0 +1,114 @@
+import os
+import time
+import subprocess
+import threading
+from PIL import Image
+import firebase_admin
+from firebase_admin import credentials, firestore, storage
+from google.cloud.firestore_v1.base_query import FieldFilter
+
+# ====== APNI SETTINGS YAHAN BHAREN ======
+SERVICE_ACCOUNT_PATH = "serviceAccountKey.json"
+STORAGE_BUCKET = "YOUR_PROJECT.appspot.com"
+SUMATRA_EXE_PATH = r"C:\Users\Admin\AppData\Local\SumatraPDF\SumatraPDF.exe"
+TEMP_DIR = "temp_prints"
+# ========================================
+
+os.makedirs(TEMP_DIR, exist_ok=True)
+
+cred = credentials.Certificate(SERVICE_ACCOUNT_PATH)
+firebase_admin.initialize_app(cred, {"storageBucket": STORAGE_BUCKET})
+
+db = firestore.client()
+bucket = storage.bucket()
+processed_ids = set()
+
+
+def send_heartbeat():
+    """Har 15 second mein website ko batayega ki shop ka PC aur printer ON hai"""
+    while True:
+        try:
+            db.collection("shop_status").document("main").set({
+                "lastSeen": int(time.time())
+            })
+        except Exception as e:
+            print("Heartbeat Error:", e)
+        time.sleep(15)
+
+
+def convert_image_to_pdf(image_path):
+    """Agar customer ne photo (JPG/PNG) bheji hai toh use PDF mein badlega"""
+    pdf_path = image_path + ".pdf"
+    img = Image.open(image_path).convert("RGB")
+    img.save(pdf_path)
+    return pdf_path
+
+
+def process_print_job(doc_snapshot):
+    doc_id = doc_snapshot.id
+    if doc_id in processed_ids:
+        return
+    processed_ids.add(doc_id)
+
+    data = doc_snapshot.to_dict()
+    doc_ref = db.collection("print_orders").document(doc_id)
+
+    try:
+        print(f"\n[NEW ORDER] ID: {doc_id} | Amount: ₹{data.get('amount')}")
+        doc_ref.update({"status": "printing"})
+
+        storage_path = data["storagePath"]
+        local_file = os.path.join(TEMP_DIR, f"{doc_id}_{data['fileName']}")
+
+        # 1. Cloud se file download karein
+        blob = bucket.blob(storage_path)
+        blob.download_to_filename(local_file)
+
+        # 2. Agar image hai toh PDF banayein
+        if local_file.lower().endswith((".jpg", ".jpeg", ".png")):
+            printable_pdf = convert_image_to_pdf(local_file)
+        else:
+            printable_pdf = local_file
+
+        # 3. Silent Print Command (Color vs B&W + Copies)
+        color_mode = "color" if data.get("printType") == "color" else "monochrome"
+        copies = int(data.get("copies", 1))
+        print_settings = f"{color_mode},{copies}x"
+
+        subprocess.run([
+            SUMATRA_EXE_PATH,
+            "-print-to-default",
+            "-print-settings", print_settings,
+            "-silent",
+            printable_pdf
+        ], check=True)
+
+        # 4. Status update karein aur privacy ke liye file delete karein
+        doc_ref.update({"status": "printed"})
+        blob.delete()
+        if os.path.exists(local_file):
+            os.remove(local_file)
+        if printable_pdf != local_file and os.path.exists(printable_pdf):
+            os.remove(printable_pdf)
+
+        print(f"[SUCCESS] Printed & Deleted: {data['fileName']}")
+
+    except Exception as e:
+        print(f"[ERROR] Order {doc_id} failed:", e)
+
+
+def on_snapshot(col_snapshot, changes, read_time):
+    for change in changes:
+        if change.type.name in ("ADDED", "MODIFIED"):
+            threading.Thread(target=process_print_job, args=(change.document,)).start()
+
+
+if __name__ == "__main__":
+    print("Print ATM Agent Started... Waiting for paid orders...")
+    threading.Thread(target=send_heartbeat, daemon=True).start()
+
+    query = db.collection("print_orders").where(filter=FieldFilter("status", "==", "paid"))
+    query.on_snapshot(on_snapshot)
+
+    while True:
+        time.sleep(1)
