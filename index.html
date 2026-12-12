@@ -28,9 +28,33 @@
       <!-- Error Alert Box -->
       <div id="errorBox" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium"></div>
 
-      <!-- File Upload (Mobile-Friendly Direct Overlay) -->
+      <!-- Mode Switcher: Normal File vs Aadhaar ID vs PAN Card -->
       <div>
-        <label class="block text-sm font-semibold text-slate-700 mb-2">1. PDF ya Photo Chunein</label>
+        <label class="block text-sm font-semibold text-slate-700 mb-2">1. Kya Print Karna Hai?</label>
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" id="modeDocBtn" onclick="setUploadMode('doc')"
+            class="border-2 border-indigo-600 bg-indigo-50 text-indigo-700 rounded-xl p-2 text-center font-semibold text-xs transition">
+            <div class="text-lg mb-0.5">📄</div>
+            <div>PDF / Photo</div>
+            <div class="text-[10px] font-normal opacity-80">Full Page</div>
+          </button>
+          <button type="button" id="modeIdBtn" onclick="setUploadMode('idcard')"
+            class="border-2 border-slate-200 bg-white text-slate-700 rounded-xl p-2 text-center font-semibold text-xs transition">
+            <div class="text-lg mb-0.5">🪪</div>
+            <div>Aadhaar / ID</div>
+            <div class="text-[10px] font-normal text-slate-500">Front + Back</div>
+          </button>
+          <button type="button" id="modePanBtn" onclick="setUploadMode('pancard')"
+            class="border-2 border-slate-200 bg-white text-slate-700 rounded-xl p-2 text-center font-semibold text-xs transition">
+            <div class="text-lg mb-0.5">💳</div>
+            <div>PAN Card</div>
+            <div class="text-[10px] font-normal text-slate-500">1 Side Chhota</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mode A: Normal PDF / Photo Upload -->
+      <div id="docUploadSection">
         <div class="relative flex flex-col items-center justify-center border-2 border-dashed border-indigo-300 rounded-xl p-5 bg-indigo-50/40 hover:bg-indigo-50 transition">
           <input id="fileInput" type="file"
             accept="application/pdf,image/jpeg,image/png,image/webp,.pdf,.jpg,.jpeg,.png"
@@ -40,6 +64,80 @@
           <span class="text-xs text-slate-500 mt-1">PDF, JPG, PNG (Max 750 KB)</span>
         </div>
         <p id="pageInfo" class="text-xs font-semibold text-emerald-700 mt-2 hidden"></p>
+      </div>
+
+      <!-- Mode B: Aadhaar / ID Card (Front + Back) Upload -->
+      <div id="idCardUploadSection" class="hidden space-y-3">
+        <div class="grid grid-cols-2 gap-3">
+          <!-- Front Upload -->
+          <div class="space-y-1.5">
+            <div class="relative flex flex-col items-center justify-center border-2 border-dashed border-indigo-300 rounded-xl p-3.5 bg-indigo-50/40 hover:bg-indigo-50 transition text-center min-h-[110px]">
+              <input id="idFrontInput" type="file" accept="image/*"
+                class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" />
+              <span class="text-2xl mb-1">🪪</span>
+              <span id="idFrontLabel" class="text-xs font-semibold text-indigo-700">1. Front Side</span>
+              <span class="text-[10px] text-slate-500 mt-0.5">Aage ka photo</span>
+            </div>
+            <button type="button" id="rotFrontBtn" onclick="rotateIdSide('front')"
+              class="hidden w-full py-1 rounded-lg bg-slate-100 border border-slate-300 text-[11px] font-semibold text-slate-700 hover:bg-slate-200">
+              ↻ Front Rotate
+            </button>
+          </div>
+
+          <!-- Back Upload -->
+          <div class="space-y-1.5">
+            <div class="relative flex flex-col items-center justify-center border-2 border-dashed border-indigo-300 rounded-xl p-3.5 bg-indigo-50/40 hover:bg-indigo-50 transition text-center min-h-[110px]">
+              <input id="idBackInput" type="file" accept="image/*"
+                class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" />
+              <span class="text-2xl mb-1">🔄</span>
+              <span id="idBackLabel" class="text-xs font-semibold text-indigo-700">2. Back Side</span>
+              <span class="text-[10px] text-slate-500 mt-0.5">Peeche ka photo</span>
+            </div>
+            <button type="button" id="rotBackBtn" onclick="rotateIdSide('back')"
+              class="hidden w-full py-1 rounded-lg bg-slate-100 border border-slate-300 text-[11px] font-semibold text-slate-700 hover:bg-slate-200">
+              ↻ Back Rotate
+            </button>
+          </div>
+        </div>
+
+        <!-- A4 Live Preview for ID Card -->
+        <div id="idPreviewBox" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-3 text-center space-y-2">
+          <div class="flex items-center justify-between text-[11px] font-semibold text-slate-600">
+            <span>A4 Size Preview (8.5 × 5.4 cm)</span>
+            <span class="text-emerald-700">✓ 1 Page Set</span>
+          </div>
+          <img id="idPreviewImg" alt="A4 ID Card Preview"
+            class="mx-auto w-44 rounded border border-slate-300 shadow-sm bg-white" />
+        </div>
+        <p id="idStatusText" class="text-xs font-medium text-slate-500">Front aur Back dono photo upload karein</p>
+      </div>
+
+      <!-- Mode C: Single PAN Card (Small Size on A4) Upload -->
+      <div id="panCardUploadSection" class="hidden space-y-3">
+        <div class="space-y-1.5">
+          <div class="relative flex flex-col items-center justify-center border-2 border-dashed border-indigo-300 rounded-xl p-4 bg-indigo-50/40 hover:bg-indigo-50 transition text-center">
+            <input id="panInput" type="file" accept="image/*"
+              class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" />
+            <span class="text-3xl mb-1">💳</span>
+            <span id="panLabel" class="text-sm font-semibold text-indigo-700">PAN Card Photo Chunein</span>
+            <span class="text-xs text-slate-500 mt-0.5">A4 kagaz par asli chhote card size (8.5 × 5.4 cm) mein set hoga</span>
+          </div>
+          <button type="button" id="rotPanBtn" onclick="rotatePanCard()"
+            class="hidden w-full py-1.5 rounded-lg bg-slate-100 border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-200">
+            ↻ PAN Card Rotate Karein
+          </button>
+        </div>
+
+        <!-- A4 Live Preview for PAN Card -->
+        <div id="panPreviewBox" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-3 text-center space-y-2">
+          <div class="flex items-center justify-between text-[11px] font-semibold text-slate-600">
+            <span>A4 Size Preview (8.5 × 5.4 cm)</span>
+            <span class="text-emerald-700">✓ 1 Page Set</span>
+          </div>
+          <img id="panPreviewImg" alt="A4 PAN Card Preview"
+            class="mx-auto w-44 rounded border border-slate-300 shadow-sm bg-white" />
+        </div>
+        <p id="panStatusText" class="text-xs font-medium text-slate-500">Apne PAN Card ki saaf photo upload karein</p>
       </div>
 
       <!-- Print Type -->
@@ -149,12 +247,24 @@
     const app = initializeApp(CONFIG.firebaseConfig);
     const db = getFirestore(app);
 
-    let selectedFile = null;
+    let uploadMode = "doc"; // "doc" | "idcard" | "pancard"
+    let selectedFileName = "";
+    let isReadyToPay = false;
     let fileBase64Pure = "";
     let pageCount = 1;
     let printType = "bw";
     let copies = 1;
     let currentOrderId = null;
+
+    // ID Card State (Front + Back)
+    let idFrontImg = null;
+    let idBackImg = null;
+    let idFrontRot = 0;
+    let idBackRot = 0;
+
+    // Single PAN Card State
+    let panImg = null;
+    let panRot = 0;
 
     function showError(msg) {
       const box = document.getElementById("errorBox");
@@ -193,13 +303,46 @@
       }
     );
 
-    // 2. File Upload & Auto Page Count (Works on all Android/iOS browsers)
+    // Switch between Normal Doc, Aadhaar ID Card & PAN Card Mode
+    window.setUploadMode = (mode) => {
+      uploadMode = mode;
+      clearError();
+      isReadyToPay = false;
+      fileBase64Pure = "";
+      selectedFileName = "";
+      document.getElementById("proceedBtn").disabled = true;
+
+      const activeBtnClass = "border-2 border-indigo-600 bg-indigo-50 text-indigo-700 rounded-xl p-2 text-center font-semibold text-xs transition";
+      const inactiveBtnClass = "border-2 border-slate-200 bg-white text-slate-700 rounded-xl p-2 text-center font-semibold text-xs transition";
+
+      document.getElementById("modeDocBtn").className = mode === "doc" ? activeBtnClass : inactiveBtnClass;
+      document.getElementById("modeIdBtn").className = mode === "idcard" ? activeBtnClass : inactiveBtnClass;
+      document.getElementById("modePanBtn").className = mode === "pancard" ? activeBtnClass : inactiveBtnClass;
+
+      document.getElementById("docUploadSection").classList.toggle("hidden", mode !== "doc");
+      document.getElementById("idCardUploadSection").classList.toggle("hidden", mode !== "idcard");
+      document.getElementById("panCardUploadSection").classList.toggle("hidden", mode !== "pancard");
+
+      if (mode === "doc") {
+        document.getElementById("fileInput").value = "";
+        document.getElementById("fileLabel").textContent = "File select karne ke liye tap karein";
+        document.getElementById("pageInfo").classList.add("hidden");
+      } else if (mode === "idcard") {
+        if (idFrontImg || idBackImg) buildIdCardA4Sheet();
+      } else if (mode === "pancard") {
+        if (panImg) buildPanCardA4Sheet();
+      }
+      updatePrice();
+    };
+
+    // 2A. Normal File Upload & Auto Page Count
     document.getElementById("fileInput").addEventListener("change", async (e) => {
       const file = e.target.files[0];
       if (!file) return;
 
       clearError();
-      selectedFile = file;
+      selectedFileName = file.name;
+      isReadyToPay = false;
       document.getElementById("fileLabel").textContent = file.name;
       const pageInfo = document.getElementById("pageInfo");
       pageInfo.classList.remove("hidden");
@@ -227,10 +370,10 @@
           const sizeKB = Math.round(file.size / 1024);
           showError(`Yeh file (${sizeKB} KB) bahut badi hai! Kripya 750 KB se chhoti PDF ya photo chunein.`);
           pageInfo.classList.add("hidden");
-          selectedFile = null;
           return;
         }
 
+        isReadyToPay = true;
         pageInfo.textContent = `✓ Ready: ${pageCount} page(s) (${Math.round(file.size / 1024)} KB)`;
         document.getElementById("proceedBtn").disabled = false;
         updatePrice();
@@ -239,6 +382,192 @@
         pageInfo.classList.add("hidden");
       }
     });
+
+    // Helper: Load Image
+    function loadImageElement(file) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          resolve(img);
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          reject(new Error("Sirf JPG ya PNG photo hi chunein"));
+        };
+        img.src = url;
+      });
+    }
+
+    // Helper: Draw Standard 8.5cm x 5.4cm Card Box on A4 Canvas
+    function drawCardOnA4(ctx, img, rot, boxX, boxY, boxW, boxH) {
+      ctx.save();
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(boxX, boxY, boxW, boxH);
+
+      if (img) {
+        const effW = rot % 180 === 0 ? img.width : img.height;
+        const effH = rot % 180 === 0 ? img.height : img.width;
+        const pad = 6;
+        const scale = Math.min((boxW - pad * 2) / effW, (boxH - pad * 2) / effH);
+
+        ctx.translate(boxX + boxW / 2, boxY + boxH / 2);
+        ctx.rotate((rot * Math.PI) / 180);
+        ctx.drawImage(
+          img,
+          (-img.width * scale) / 2,
+          (-img.height * scale) / 2,
+          img.width * scale,
+          img.height * scale
+        );
+      }
+      ctx.restore();
+
+      // Thin cutting border around standard 8.5cm x 5.4cm card
+      ctx.save();
+      ctx.strokeStyle = "#64748b";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(boxX, boxY, boxW, boxH);
+      ctx.restore();
+    }
+
+    // 2B. Aadhaar / ID Card (Front + Back) Handlers
+    document.getElementById("idFrontInput").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      clearError();
+      try {
+        idFrontImg = await loadImageElement(file);
+        idFrontRot = 0;
+        document.getElementById("idFrontLabel").textContent = "✓ Front Loaded";
+        document.getElementById("rotFrontBtn").classList.remove("hidden");
+        buildIdCardA4Sheet();
+      } catch (err) {
+        showError(err.message);
+      }
+    });
+
+    document.getElementById("idBackInput").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      clearError();
+      try {
+        idBackImg = await loadImageElement(file);
+        idBackRot = 0;
+        document.getElementById("idBackLabel").textContent = "✓ Back Loaded";
+        document.getElementById("rotBackBtn").classList.remove("hidden");
+        buildIdCardA4Sheet();
+      } catch (err) {
+        showError(err.message);
+      }
+    });
+
+    window.rotateIdSide = (side) => {
+      if (side === "front" && idFrontImg) idFrontRot = (idFrontRot + 90) % 360;
+      else if (side === "back" && idBackImg) idBackRot = (idBackRot + 90) % 360;
+      buildIdCardA4Sheet();
+    };
+
+    function buildIdCardA4Sheet() {
+      const a4W = 1654, a4H = 2339;
+      const cardW = 674, cardH = 425;
+      const marginX = 112, gapX = 82, topY = 140;
+
+      const canvas = document.createElement("canvas");
+      canvas.width = a4W;
+      canvas.height = a4H;
+      const ctx = canvas.getContext("2d");
+
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, a4W, a4H);
+
+      if (idFrontImg) drawCardOnA4(ctx, idFrontImg, idFrontRot, marginX, topY, cardW, cardH);
+      if (idBackImg) drawCardOnA4(ctx, idBackImg, idBackRot, marginX + cardW + gapX, topY, cardW, cardH);
+
+      const dataUrl = canvas.toDataURL("image/jpeg", 0.86);
+      document.getElementById("idPreviewBox").classList.remove("hidden");
+      document.getElementById("idPreviewImg").src = dataUrl;
+
+      const statusEl = document.getElementById("idStatusText");
+      if (idFrontImg && idBackImg) {
+        fileBase64Pure = dataUrl.split(",")[1];
+        selectedFileName = "Aadhaar_ID_Card_Front_Back.jpg";
+        pageCount = 1;
+        isReadyToPay = true;
+        statusEl.className = "text-xs font-semibold text-emerald-700";
+        statusEl.textContent = "✓ Front + Back dono A4 sheet par set ho gaye (1 Page)";
+        document.getElementById("proceedBtn").disabled = false;
+      } else if (idFrontImg) {
+        isReadyToPay = false;
+        statusEl.className = "text-xs font-semibold text-amber-700";
+        statusEl.textContent = "Ab 2. Back Side ki photo upload karein";
+        document.getElementById("proceedBtn").disabled = true;
+      } else if (idBackImg) {
+        isReadyToPay = false;
+        statusEl.className = "text-xs font-semibold text-amber-700";
+        statusEl.textContent = "Ab 1. Front Side ki photo upload karein";
+        document.getElementById("proceedBtn").disabled = true;
+      }
+      updatePrice();
+    }
+
+    // 2C. Single PAN Card (Small Size on A4) Handlers
+    document.getElementById("panInput").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      clearError();
+      try {
+        panImg = await loadImageElement(file);
+        panRot = 0;
+        document.getElementById("panLabel").textContent = "✓ PAN Card Loaded";
+        document.getElementById("rotPanBtn").classList.remove("hidden");
+        buildPanCardA4Sheet();
+      } catch (err) {
+        showError(err.message);
+      }
+    });
+
+    window.rotatePanCard = () => {
+      if (!panImg) return;
+      panRot = (panRot + 90) % 360;
+      buildPanCardA4Sheet();
+    };
+
+    function buildPanCardA4Sheet() {
+      // A4 exact aspect ratio at 200 DPI (1654 x 2339 px)
+      // Standard PAN Card size: 85.6mm x 54.0mm = 674 x 425 px
+      const a4W = 1654, a4H = 2339;
+      const cardW = 674, cardH = 425;
+      const marginX = 112, topY = 140;
+
+      const canvas = document.createElement("canvas");
+      canvas.width = a4W;
+      canvas.height = a4H;
+      const ctx = canvas.getContext("2d");
+
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, a4W, a4H);
+
+      if (panImg) {
+        drawCardOnA4(ctx, panImg, panRot, marginX, topY, cardW, cardH);
+      }
+
+      const dataUrl = canvas.toDataURL("image/jpeg", 0.86);
+      document.getElementById("panPreviewBox").classList.remove("hidden");
+      document.getElementById("panPreviewImg").src = dataUrl;
+
+      fileBase64Pure = dataUrl.split(",")[1];
+      selectedFileName = "PAN_Card_Small_A4.jpg";
+      pageCount = 1;
+      isReadyToPay = true;
+
+      const statusEl = document.getElementById("panStatusText");
+      statusEl.className = "text-xs font-semibold text-emerald-700";
+      statusEl.textContent = "✓ PAN Card A4 kagaz par chhote size mein set ho gaya (1 Page)";
+      document.getElementById("proceedBtn").disabled = false;
+      updatePrice();
+    }
 
     function fileToPureBase64(file) {
       return new Promise((resolve, reject) => {
@@ -298,12 +627,13 @@
     }
 
     function updatePrice() {
-      const total = selectedFile ? getTotalAmount() : 0;
+      const total = isReadyToPay ? getTotalAmount() : 0;
       document.getElementById("totalAmount").textContent = `₹${total}`;
     }
 
     // 3. Create Order & Show UPI QR
     window.createOrder = async () => {
+      if (!isReadyToPay || !fileBase64Pure) return;
       clearError();
       const btn = document.getElementById("proceedBtn");
       btn.disabled = true;
@@ -313,7 +643,7 @@
 
       try {
         const docRef = await addDoc(collection(db, "print_orders"), {
-          fileName: selectedFile.name,
+          fileName: selectedFileName || "document.jpg",
           fileBase64: fileBase64Pure,
           printType: printType,
           copies: copies,
