@@ -153,7 +153,7 @@
           <button type="button" id="btnBW" onclick="setPrintType('bw')"
             class="border-2 border-indigo-600 bg-indigo-50 text-indigo-700 rounded-xl p-3 text-center font-semibold transition">
             <div>Black & White</div>
-            <div id="bwRateText" class="text-xs font-normal mt-0.5">₹3 / page</div>
+            <div id="bwRateText" class="text-xs font-normal mt-0.5">₹5 / page</div>
           </button>
           <button type="button" id="btnColor" onclick="setPrintType('color')"
             class="border-2 border-slate-200 bg-white text-slate-700 rounded-xl p-3 text-center font-semibold transition">
@@ -179,11 +179,17 @@
         <span id="totalAmount" class="text-2xl font-extrabold text-indigo-600">₹0</span>
       </div>
 
-      <!-- Proceed Button -->
-      <button id="proceedBtn" type="button" onclick="createOrder()" disabled
-        class="w-full py-3.5 rounded-xl bg-indigo-600 text-white font-bold text-base shadow-md hover:bg-indigo-700 disabled:bg-slate-300 disabled:cursor-not-allowed transition">
-        Proceed to Pay
-      </button>
+      <!-- Proceed Buttons: UPI + Cash -->
+      <div class="grid grid-cols-2 gap-2.5">
+        <button id="proceedBtn" type="button" onclick="createOrder('upi')" disabled
+          class="w-full py-3.5 rounded-xl bg-indigo-600 text-white font-bold text-sm shadow-md hover:bg-indigo-700 disabled:bg-slate-300 disabled:cursor-not-allowed transition">
+          Proceed to Pay
+        </button>
+        <button id="cashBtn" type="button" onclick="createOrder('cash')" disabled
+          class="w-full py-3.5 rounded-xl bg-emerald-600 text-white font-bold text-sm shadow-md hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed transition">
+          💵 Cash Pay
+        </button>
+      </div>
     </div>
 
     <!-- Step 3: Payment & Live Status -->
@@ -197,7 +203,7 @@
         <p id="payAmountDisplay" class="text-3xl font-extrabold text-slate-800">₹0</p>
       </div>
 
-      <!-- QR Code Box -->
+      <!-- QR Code Box (For UPI) -->
       <div id="qrWrapper" class="flex flex-col items-center justify-center bg-slate-50 p-4 rounded-2xl border border-slate-200">
         <p class="text-xs font-semibold text-slate-700 mb-2">Anvi Cosmetics and General Store</p>
         <div id="qrcode" class="bg-white p-2.5 rounded-xl shadow-sm border border-slate-100"></div>
@@ -207,6 +213,15 @@
           class="mt-3 inline-block w-full py-2.5 px-4 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700">
           UPI App Se Pay Karein
         </a>
+      </div>
+
+      <!-- Cash Payment Box (For Cash) -->
+      <div id="cashWrapper" class="hidden flex-col items-center justify-center bg-emerald-50 p-5 rounded-2xl border border-emerald-200 space-y-2">
+        <div class="text-4xl">💵</div>
+        <p class="text-base font-bold text-emerald-900">Cash Payment Chuna Gaya Hai</p>
+        <p class="text-xs text-emerald-700">
+          Kripya counter par <b id="cashAmountInline">₹0</b> cash dein. Shopkeeper apne phone se Approve karte hi print nikal jayega.
+        </p>
       </div>
 
       <!-- Printing Progress Box -->
@@ -220,17 +235,16 @@
         </button>
       </div>
 
-      <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-400">
-        <button type="button" onclick="resetApp()" class="text-indigo-600 font-medium hover:underline">← Naya Print</button>
-        <button type="button" onclick="manualApprove()" class="hover:text-slate-600">Shopkeeper Approve</button>
+      <div class="pt-3 border-t border-slate-100 flex items-center justify-center text-xs text-slate-400">
+        <button type="button" onclick="resetApp()" class="text-indigo-600 font-semibold hover:underline">← Naya Print</button>
       </div>
     </div>
 
-    <!-- Step 4: Admin / Shopkeeper Hisab-Kitab & Reprint Panel -->
+    <!-- Step 4: Admin / Shopkeeper Hisab-Kitab, Approve & Reprint Panel -->
     <div id="adminSection" class="p-5 space-y-4 hidden">
       <div class="flex items-center justify-between border-b border-slate-200 pb-3">
         <div>
-          <h2 class="text-base font-bold text-slate-800">📊 Aaj Ka Hisab & Reprint</h2>
+          <h2 class="text-base font-bold text-slate-800">📊 Aaj Ka Hisab & Approve</h2>
           <p id="adminDateLabel" class="text-[11px] text-slate-500">Loading...</p>
         </div>
         <button type="button" onclick="closeAdminPanel()"
@@ -260,7 +274,7 @@
       <!-- Recent 10 Orders List -->
       <div>
         <div class="flex items-center justify-between mb-2">
-          <span class="text-xs font-bold text-slate-700">Pichhle 10 Orders (Reprint ke liye)</span>
+          <span class="text-xs font-bold text-slate-700">Pichhle 10 Orders (Approve / Reprint)</span>
           <button type="button" onclick="loadAdminData()" class="text-[11px] text-indigo-600 font-semibold hover:underline">↻ Refresh</button>
         </div>
         <div id="recentOrdersList" class="space-y-2 max-h-72 overflow-y-auto pr-0.5">
@@ -289,7 +303,7 @@
       },
       shopName: "Anvi Cosmetics and General Store",
       upiId: "6200076771@okbizaxis",
-      bwPrice: 3,          // Black & White rate per page (₹)
+      bwPrice: 5,          // Black & White rate per page (₹)
       colorPrice: 10,      // Color rate per page (₹)
       shopkeeperPin: "6771"
     };
@@ -322,6 +336,11 @@
     // Single PAN Card State
     let panImg = null;
     let panRot = 0;
+
+    function setPayButtonsDisabled(disabled) {
+      document.getElementById("proceedBtn").disabled = disabled;
+      document.getElementById("cashBtn").disabled = disabled;
+    }
 
     function showError(msg) {
       const box = document.getElementById("errorBox");
@@ -402,7 +421,7 @@
       isReadyToPay = false;
       fileBase64Pure = "";
       selectedFileName = "";
-      document.getElementById("proceedBtn").disabled = true;
+      setPayButtonsDisabled(true);
 
       const activeBtnClass = "border-2 border-indigo-600 bg-indigo-50 text-indigo-700 rounded-xl p-2 text-center font-semibold text-xs transition";
       const inactiveBtnClass = "border-2 border-slate-200 bg-white text-slate-700 rounded-xl p-2 text-center font-semibold text-xs transition";
@@ -439,7 +458,7 @@
       const pageInfo = document.getElementById("pageInfo");
       pageInfo.classList.remove("hidden");
       pageInfo.textContent = "File process ho rahi hai...";
-      document.getElementById("proceedBtn").disabled = true;
+      setPayButtonsDisabled(true);
 
       const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
 
@@ -467,7 +486,7 @@
 
         isReadyToPay = true;
         pageInfo.textContent = `✓ Ready: ${pageCount} page(s) (${Math.round(file.size / 1024)} KB)`;
-        document.getElementById("proceedBtn").disabled = false;
+        setPayButtonsDisabled(false);
         updatePrice();
       } catch (err) {
         showError("File padhne mein dikkat aayi: " + err.message);
@@ -588,17 +607,17 @@
         isReadyToPay = true;
         statusEl.className = "text-xs font-semibold text-emerald-700";
         statusEl.textContent = "✓ Front + Back dono A4 sheet par set ho gaye (1 Page)";
-        document.getElementById("proceedBtn").disabled = false;
+        setPayButtonsDisabled(false);
       } else if (idFrontImg) {
         isReadyToPay = false;
         statusEl.className = "text-xs font-semibold text-amber-700";
         statusEl.textContent = "Ab 2. Back Side ki photo upload karein";
-        document.getElementById("proceedBtn").disabled = true;
+        setPayButtonsDisabled(true);
       } else if (idBackImg) {
         isReadyToPay = false;
         statusEl.className = "text-xs font-semibold text-amber-700";
         statusEl.textContent = "Ab 1. Front Side ki photo upload karein";
-        document.getElementById("proceedBtn").disabled = true;
+        setPayButtonsDisabled(true);
       }
       updatePrice();
     }
@@ -654,7 +673,7 @@
       const statusEl = document.getElementById("panStatusText");
       statusEl.className = "text-xs font-semibold text-emerald-700";
       statusEl.textContent = "✓ PAN Card A4 kagaz par chhote size mein set ho gaya (1 Page)";
-      document.getElementById("proceedBtn").disabled = false;
+      setPayButtonsDisabled(false);
       updatePrice();
     }
 
@@ -720,14 +739,20 @@
       document.getElementById("totalAmount").textContent = `₹${total}`;
     }
 
-    // 3. Create Order & Show UPI QR
-    window.createOrder = async () => {
+    // 3. Create Order & Show UPI QR or Cash Message
+    window.createOrder = async (paymentMethod = "upi") => {
       if (!isReadyToPay || !fileBase64Pure) return;
       unlockSpeechEngine();
       clearError();
-      const btn = document.getElementById("proceedBtn");
-      btn.disabled = true;
-      btn.textContent = "Order Ban Raha Hai...";
+      const upiBtn = document.getElementById("proceedBtn");
+      const cashBtn = document.getElementById("cashBtn");
+      setPayButtonsDisabled(true);
+
+      if (paymentMethod === "cash") {
+        cashBtn.textContent = "Order Ban Raha...";
+      } else {
+        upiBtn.textContent = "Order Ban Raha...";
+      }
 
       const amount = getTotalAmount();
 
@@ -739,6 +764,7 @@
           copies: copies,
           pages: pageCount,
           amount: amount,
+          paymentMethod: paymentMethod,
           status: "pending",
           createdAt: serverTimestamp()
         });
@@ -749,26 +775,46 @@
         document.getElementById("paymentSection").classList.remove("hidden");
         document.getElementById("payAmountDisplay").textContent = `₹${amount}`;
 
-        const upiUrl = `upi://pay?pa=${encodeURIComponent(CONFIG.upiId)}&pn=${encodeURIComponent(CONFIG.shopName)}&am=${amount}&cu=INR&tn=${encodeURIComponent("PrintATM-" + currentOrderId.slice(0, 6))}`;
-        document.getElementById("upiDeepLink").href = upiUrl;
+        const pill = document.getElementById("orderStatusPill");
+        const qrWrapper = document.getElementById("qrWrapper");
+        const cashWrapper = document.getElementById("cashWrapper");
 
-        const qrContainer = document.getElementById("qrcode");
-        qrContainer.innerHTML = "";
-        new QRCode(qrContainer, { text: upiUrl, width: 190, height: 190 });
+        if (paymentMethod === "cash") {
+          pill.textContent = "Waiting for Cash Payment...";
+          qrWrapper.classList.add("hidden");
+          cashWrapper.classList.remove("hidden");
+          cashWrapper.classList.add("flex");
+          document.getElementById("cashAmountInline").textContent = `₹${amount}`;
+        } else {
+          pill.textContent = "Waiting for UPI Payment...";
+          cashWrapper.classList.add("hidden");
+          cashWrapper.classList.remove("flex");
+          qrWrapper.classList.remove("hidden");
+
+          const upiUrl = `upi://pay?pa=${encodeURIComponent(CONFIG.upiId)}&pn=${encodeURIComponent(CONFIG.shopName)}&am=${amount}&cu=INR&tn=${encodeURIComponent("PrintATM-" + currentOrderId.slice(0, 6))}`;
+          document.getElementById("upiDeepLink").href = upiUrl;
+
+          const qrContainer = document.getElementById("qrcode");
+          qrContainer.innerHTML = "";
+          new QRCode(qrContainer, { text: upiUrl, width: 190, height: 190 });
+        }
 
         // Listen for Payment & Printing Updates
         onSnapshot(doc(db, "print_orders", currentOrderId), (snap) => {
           if (!snap.exists()) return;
           const st = snap.data().status;
-          const pill = document.getElementById("orderStatusPill");
 
           if (st === "paid" || st === "printing") {
-            document.getElementById("qrWrapper").classList.add("hidden");
+            qrWrapper.classList.add("hidden");
+            cashWrapper.classList.add("hidden");
+            cashWrapper.classList.remove("flex");
             document.getElementById("printingBox").classList.remove("hidden");
             pill.className = "inline-block px-3 py-1 rounded-full bg-blue-100 text-blue-800 text-xs font-semibold";
             pill.textContent = "Payment Received!";
           } else if (st === "printed") {
-            document.getElementById("qrWrapper").classList.add("hidden");
+            qrWrapper.classList.add("hidden");
+            cashWrapper.classList.add("hidden");
+            cashWrapper.classList.remove("flex");
             document.getElementById("printingBox").classList.remove("hidden");
             document.getElementById("printingIcon").textContent = "✅";
             document.getElementById("printingTitle").textContent = "Print Complete!";
@@ -785,23 +831,13 @@
         });
       } catch (err) {
         showError("Order save nahi ho paya (Firebase Firestore Rules check karein): " + err.message);
-        btn.disabled = false;
-        btn.textContent = "Proceed to Pay";
+        setPayButtonsDisabled(false);
+        upiBtn.textContent = "Proceed to Pay";
+        cashBtn.textContent = "💵 Cash Pay";
       }
     };
 
-    window.manualApprove = async () => {
-      if (!currentOrderId) return;
-      unlockSpeechEngine();
-      const pin = prompt("Shopkeeper PIN dalein:");
-      if (pin === CONFIG.shopkeeperPin) {
-        await updateDoc(doc(db, "print_orders", currentOrderId), { status: "paid" });
-      } else if (pin !== null) {
-        alert("Galat PIN!");
-      }
-    };
-
-    // 4. Admin / Shopkeeper Hisab-Kitab & Reprint Panel
+    // 4. Admin / Shopkeeper Hisab-Kitab, Approve & Reprint Panel
     window.openAdminPanel = () => {
       if (!adminUnlocked) {
         const pin = prompt("Shopkeeper PIN dalein:");
@@ -823,6 +859,20 @@
         document.getElementById("paymentSection").classList.remove("hidden");
       } else {
         document.getElementById("orderForm").classList.remove("hidden");
+      }
+    };
+
+    window.approveOrderFromAdmin = async (orderId, amount, payMode) => {
+      if (!confirm(`₹${amount} (${payMode}) mil gaye? Print shuru karein?`)) return;
+      try {
+        await updateDoc(doc(db, "print_orders", orderId), { status: "paid" });
+        const alertBox = document.getElementById("adminAlertBox");
+        alertBox.textContent = "✓ Order Approve ho gaya! 3-5 second mein print nikal jayega.";
+        alertBox.classList.remove("hidden");
+        setTimeout(() => alertBox.classList.add("hidden"), 5000);
+        loadAdminData();
+      } catch (err) {
+        alert("Approve fail ho gaya: " + err.message);
       }
     };
 
@@ -887,7 +937,8 @@
               ? new Date(createdMs).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
               : "";
             const typeLabel = data.printType === "color" ? "Color" : "B&W";
-            const amountLabel = data.isReprint ? "Reprint" : `₹${data.amount || 0}`;
+            const payMode = data.paymentMethod === "cash" ? "Cash" : "UPI";
+            const amountLabel = data.isReprint ? "Reprint" : `₹${data.amount || 0} (${payMode})`;
             const st = String(data.status || "pending");
             const badgeColor =
               st === "printed"
@@ -895,6 +946,17 @@
                 : st === "paid" || st === "printing"
                 ? "bg-blue-100 text-blue-700"
                 : "bg-amber-100 text-amber-700";
+
+            const actionBtn =
+              st === "pending"
+                ? `<button type="button" onclick="approveOrderFromAdmin('${id}', ${Number(data.amount || 0)}, '${payMode}')"
+                    class="shrink-0 px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-semibold hover:bg-emerald-700">
+                    ✓ Approve & Print
+                  </button>`
+                : `<button type="button" onclick="reprintOrder('${id}')"
+                    class="shrink-0 px-2.5 py-1.5 rounded-lg bg-indigo-600 text-white text-[11px] font-semibold hover:bg-indigo-700">
+                    🖨️ Reprint
+                  </button>`;
 
             return `
               <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
@@ -907,10 +969,7 @@
                     ${escapeHtml(st)}
                   </span>
                 </div>
-                <button type="button" onclick="reprintOrder('${id}')"
-                  class="shrink-0 px-2.5 py-1.5 rounded-lg bg-indigo-600 text-white text-[11px] font-semibold hover:bg-indigo-700">
-                  🖨️ Reprint
-                </button>
+                ${actionBtn}
               </div>
             `;
           })
