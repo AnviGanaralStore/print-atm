@@ -829,9 +829,11 @@
     };
 
     function buildPanCardA4Sheet() {
-      const a4W = 1654, a4H = 2339;
+            const a4W = 1654, a4H = 2339;
       const cardW = 762, cardH = 480;
-      const marginX = 48, topY = 60;
+      const marginX = Math.round((a4W - cardW) / 2);  // Bilkul beech (Center) mein
+      const topY = 60;                                // Upar se halka neeche
+
 
       const canvas = document.createElement("canvas");
       canvas.width = a4W;
