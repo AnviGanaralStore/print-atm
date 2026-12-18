@@ -5,28 +5,43 @@
   --brand-primary: #4f46e5;
   --brand-secondary: #7c3aed;
   --brand-emerald: #059669;
-  --card-shadow: 0 20px 45px -12px rgba(79, 70, 229, 0.22), 0 8px 18px -8px rgba(15, 23, 42, 0.08);
+  --card-shadow: 0 24px 48px -12px rgba(79, 70, 229, 0.2), 0 8px 20px -8px rgba(15, 23, 42, 0.08);
 }
 
-/* Soft Gradient Background */
+/* Soft Modern Gradient Background */
 body {
   font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif !important;
-  background: radial-gradient(circle at top left, #e0e7ff 0%, #f1f5f9 45%, #e2e8f0 100%) !important;
+  background: radial-gradient(circle at 10% 10%, #e0e7ff 0%, #f1f5f9 50%, #e2e8f0 100%) !important;
   min-height: 100vh;
 }
 
 /* Main App Card */
 body > div {
-  border: 1px solid rgba(255, 255, 255, 0.8) !important;
+  border: 1px solid rgba(255, 255, 255, 0.85) !important;
   box-shadow: var(--card-shadow) !important;
-  border-radius: 26px !important;
-  background: rgba(255, 255, 255, 0.96) !important;
-  backdrop-filter: blur(12px);
+  border-radius: 28px !important;
+  background: rgba(255, 255, 255, 0.97) !important;
+  backdrop-filter: blur(14px);
 }
 
-/* Premium Gradient Header */
-.bg-indigo-600 {
-  background: linear-gradient(135deg, #4338ca 0%, #4f46e5 55%, #7c3aed 100%) !important;
+/* Sirf Upar Ke Header Ke Liye Premium Gradient */
+body > div > div:first-child {
+  background: linear-gradient(135deg, #3730a3 0%, #4f46e5 55%, #7c3aed 100%) !important;
+  padding: 18px 16px !important;
+}
+
+/* Header Title Thoda Compact Taaki Pura Naam Dikhe */
+#shopTitle {
+  font-size: 15px !important;
+  letter-spacing: -0.01em !important;
+}
+
+/* Status Badge & Hisab Button */
+#statusBadge,
+body > div > div:first-child button {
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
 }
 
 /* Smooth Mode & Print Type Buttons */
@@ -37,45 +52,88 @@ body > div {
 
 #modeDocBtn:active, #modeIdBtn:active, #modePanBtn:active,
 #btnBW:active, #btnColor:active, #proceedBtn:active, #cashBtn:active {
-  transform: scale(0.96);
+  transform: scale(0.95);
 }
 
 /* Active Selected Option Glow */
 button.border-indigo-600 {
-  box-shadow: 0 8px 18px -6px rgba(79, 70, 229, 0.35) !important;
+  box-shadow: 0 10px 20px -6px rgba(79, 70, 229, 0.35) !important;
   background: linear-gradient(180deg, #eef2ff 0%, #e0e7ff 100%) !important;
 }
 
-/* Upload Box Premium Dashed Border */
+/* File Upload Box - GLOWING EFFECT */
 #docUploadSection > div,
 #idCardUploadSection .border-dashed,
 #panCardUploadSection .border-dashed {
-  background: linear-gradient(180deg, #f8faff 0%, #eef2ff 100%) !important;
-  border-color: #818cf8 !important;
-  border-radius: 18px !important;
-  transition: all 0.25s ease !important;
+  background: linear-gradient(180deg, #f8faff 0%, #f0f4ff 100%) !important;
+  border: 2px dashed #4f46e5 !important;
+  border-radius: 20px !important;
+  position: relative;
+  transition: all 0.3s ease !important;
+  box-shadow: 0 0 15px rgba(79, 70, 229, 0.4), inset 0 0 10px rgba(79, 70, 229, 0.15);
+  animation: borderGlowPulse 2s infinite alternate;
+}
+
+/* Glow Animation */
+@keyframes borderGlowPulse {
+  0% {
+    box-shadow: 0 0 8px rgba(79, 70, 229, 0.35), inset 0 0 5px rgba(79, 70, 229, 0.1);
+    border-color: #6366f1 !important;
+  }
+  100% {
+    box-shadow: 0 0 22px rgba(79, 70, 229, 0.7), inset 0 0 14px rgba(79, 70, 229, 0.25);
+    border-color: #4f46e5 !important;
+    transform: scale(1.005);
+  }
 }
 
 #docUploadSection > div:hover {
-  border-color: #4f46e5 !important;
   transform: translateY(-2px);
-  box-shadow: 0 10px 20px -10px rgba(79, 70, 229, 0.25);
+  box-shadow: 0 0 26px rgba(79, 70, 229, 0.8), inset 0 0 16px rgba(79, 70, 229, 0.3);
+}
+
+/* Copies Box & Plus/Minus Buttons */
+#copiesCount {
+  font-size: 18px !important;
+  color: #3730a3 !important;
+}
+
+button[onclick*="changeCopies"] {
+  border-radius: 10px !important;
+  box-shadow: 0 2px 5px rgba(15, 23, 42, 0.06);
+  transition: all 0.15s ease;
+}
+
+button[onclick*="changeCopies"]:active {
+  background: #e0e7ff !important;
+  transform: scale(0.92);
 }
 
 /* Total Amount Highlight */
 #totalAmount {
-  background: linear-gradient(135deg, #4f46e5, #7c3aed);
+  font-size: 28px !important;
+  background: linear-gradient(135deg, #4338ca, #7c3aed);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
-/* Action Buttons (UPI & Cash) */
+/* Action Buttons (UPI & Cash) - Active vs Disabled */
+#proceedBtn:disabled,
+#cashBtn:disabled {
+  background: #cbd5e1 !important;
+  color: #64748b !important;
+  box-shadow: none !important;
+  cursor: not-allowed !important;
+}
+
 #proceedBtn:not(:disabled) {
   background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%) !important;
-  box-shadow: 0 10px 20px -6px rgba(79, 70, 229, 0.45) !important;
+  color: #ffffff !important;
+  box-shadow: 0 10px 22px -6px rgba(79, 70, 229, 0.5) !important;
 }
 
 #cashBtn:not(:disabled) {
   background: linear-gradient(135deg, #059669 0%, #10b981 100%) !important;
-  box-shadow: 0 10px 20px -6px rgba(16, 185, 129, 0.45) !important;
+  color: #ffffff !important;
+  box-shadow: 0 10px 22px -6px rgba(16, 185, 129, 0.5) !important;
 }
