@@ -175,7 +175,7 @@
         <p id="panStatusText" class="text-xs font-medium text-slate-500">Apne PAN Card ki saaf photo upload karein</p>
       </div>
 
-      <!-- Mode D: Passport Photo (Fixed 35 × 45 mm • A4 Top 6 Pic • ₹30 Color Fixed) -->
+      <!-- Mode D: Passport Photo (Fixed 35 × 45 mm • A4 Top 2mm • ₹30 Color Fixed) -->
       <div id="passportUploadSection" class="hidden space-y-3">
         <div class="flex items-center justify-between bg-indigo-50 border border-indigo-200 rounded-xl px-3 py-2">
           <span class="text-[11px] font-semibold text-indigo-800">Fixed Size: Indian Passport</span>
@@ -187,7 +187,7 @@
             class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" />
           <span class="text-3xl mb-1">📸</span>
           <span id="passLabel" class="text-sm font-semibold text-indigo-700">Passport Photo Chunein</span>
-          <span class="text-[11px] text-slate-500 mt-0.5">A4 ke top par 6 photo (1 line mein) automatic set hongi</span>
+          <span class="text-[11px] text-slate-500 mt-0.5">A4 ke top (2mm margin) par 6 photo automatic set hongi</span>
         </div>
 
         <div id="passEditorWrap" class="hidden space-y-3 bg-slate-50 border border-slate-200 rounded-xl p-3">
@@ -223,7 +223,7 @@
 
           <div class="pt-2 border-t border-slate-200 space-y-1.5">
             <div class="flex items-center justify-between text-[11px] font-semibold text-slate-700">
-              <span>Background Color Badlein</span>
+              <span>AI Background Remover (Color)</span>
               <label class="flex items-center gap-1 cursor-pointer text-indigo-600">
                 <input id="passCustomBg" type="color" value="#ffffff" onchange="setPassBg(this.value)" class="w-5 h-5 border-0 p-0 bg-transparent cursor-pointer" />
                 <span>Custom</span>
@@ -237,10 +237,7 @@
               <button type="button" onclick="setPassBg('#dc2626')" title="Red" class="w-6 h-6 rounded-full border border-slate-300 bg-[#dc2626]"></button>
               <button type="button" onclick="setPassBg('#e5e7eb')" title="Light Grey" class="w-6 h-6 rounded-full border border-slate-300 bg-[#e5e7eb]"></button>
             </div>
-            <div id="passTolWrap" class="hidden flex items-center gap-2 text-[11px] pt-1">
-              <span class="text-slate-600 w-16">BG Clear</span>
-              <input id="passTol" type="range" min="15" max="90" value="38" oninput="updatePassportAll()" class="flex-1 accent-indigo-600" />
-            </div>
+            <p id="aiBgProgress" class="hidden text-[11px] font-semibold text-indigo-700 pt-0.5"></p>
           </div>
 
           <div class="pt-2 border-t border-slate-200 space-y-2">
@@ -263,7 +260,7 @@
 
           <div class="pt-2 border-t border-slate-200 text-center space-y-1.5">
             <div class="flex items-center justify-between text-[11px] font-semibold text-slate-600">
-              <span>A4 Top 6 Photos Preview (35×45 mm)</span>
+              <span>A4 Top 6 Photos (2mm Margin)</span>
               <span class="text-emerald-700">✓ 1 Page Set</span>
             </div>
             <img id="passSheetPreview" alt="A4 Passport Sheet Preview"
@@ -422,6 +419,7 @@
       getFirestore, collection, addDoc, doc, onSnapshot, updateDoc, serverTimestamp,
       query, orderBy, limit, getDocs
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import imglyRemoveBackground from "https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.4.5/+esm";
 
     const CONFIG = {
       firebaseConfig: {
@@ -437,18 +435,57 @@
       upiId: "6200076771@okbizaxis",
       bwPrice: 5,
       colorPrice: 10,
-      passportPrice: 30,   // Fixed ₹30 per sheet (6 Passport Photos • Color only)
-      shopkeeperPin: "6771"
+      passportPrice: 30,          // Fixed ₹30 per sheet (6 Passport Photos • Color only)
+      shopkeeperPin: "6771",
+      licenseExpiry: "2027-12-31", // YYYY-MM-DD (is date ke baad app lock ho jayega)
+      supportPhone: "+916200076771"
     };
 
     document.getElementById("shopTitle").textContent = CONFIG.shopName;
     document.getElementById("bwRateText").textContent = `₹${CONFIG.bwPrice} / page`;
     document.getElementById("colorRateText").textContent = `₹${CONFIG.colorPrice} / page`;
 
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    // License / Expiry Date Lock Check
+    function checkLicenseExpiry() {
+      if (!CONFIG.licenseExpiry) return true;
+      const expiryDate = new Date(CONFIG.licenseExpiry + "T23:59:59");
+      if (new Date() > expiryDate) {
+        document.getElementById("orderForm").classList.add("hidden");
+        document.getElementById("paymentSection").classList.add("hidden");
+        document.getElementById("adminSection").classList.add("hidden");
+
+        const lockDiv = document.createElement("div");
+        lockDiv.className = "p-6 text-center space-y-4";
+        lockDiv.innerHTML = `
+          <div class="text-5xl">🔒</div>
+          <h2 class="text-lg font-extrabold text-red-600">Subscription Expired</h2>
+          <p class="text-xs text-slate-600">
+            <b>${escapeHtml(CONFIG.shopName)}</b> ka Print ATM plan <b>${CONFIG.licenseExpiry}</b> ko samapt ho gaya hai.
+          </p>
+          <p class="text-xs text-slate-500">Seva dubara chalu karne ke liye renew karein:</p>
+          <a href="https://wa.me/${CONFIG.supportPhone.replace(/[^0-9]/g, "")}?text=${encodeURIComponent("Hello, mujhe Print ATM (" + CONFIG.shopName + ") renew karna hai.")}"
+             target="_blank"
+             class="inline-block w-full py-3 rounded-xl bg-emerald-600 text-white font-bold text-sm hover:bg-emerald-700">
+            WhatsApp par Renew Karein
+          </a>
+        `;
+        document.querySelector(".max-w-md").appendChild(lockDiv);
+        return false;
+      }
+      return true;
+    }
+    if (!checkLicenseExpiry()) {
+      throw new Error("Print ATM License Expired");
+    }
+
     const app = initializeApp(CONFIG.firebaseConfig);
     const db = getFirestore(app);
 
-    let uploadMode = "doc"; // "doc" | "idcard" | "pancard" | "passport"
+    let uploadMode = "doc";
     let selectedFileName = "";
     let originalPdfFileName = "";
     let isReadyToPay = false;
@@ -472,8 +509,10 @@
     // Single PAN Card State
     let panImg = null, panRot = 0;
 
-    // Passport Photo State (Fixed 35 x 45 mm • A4 Top 6 Pic)
+    // Passport Photo State (Fixed 35 x 45 mm • A4 Top 2mm • AI BG Remover)
     let passImg = null;
+    let passAiCutoutImg = null;
+    let passAiProcessing = false;
     let passRot = 0;
     let passPanX = 0;
     let passPanY = 0;
@@ -584,7 +623,6 @@
       document.getElementById("panCardUploadSection").classList.toggle("hidden", mode !== "pancard");
       document.getElementById("passportUploadSection").classList.toggle("hidden", mode !== "passport");
 
-      // Lock Color Print & ₹30 rate when Passport Photo is selected
       const bwBtn = document.getElementById("btnBW");
       if (mode === "passport") {
         setPrintType("color");
@@ -946,18 +984,19 @@
       updatePrice();
     }
 
-    // 2D. Passport Photo (Fixed 35 x 45 mm • A4 Top 6 Pic • ₹30 Color Fixed)
+    // 2D. Passport Photo (Fixed 35 x 45 mm • A4 Top 2mm • Real AI Background Remover)
     document.getElementById("passInput").addEventListener("change", async (e) => {
       const file = e.target.files[0];
       if (!file) return;
       clearError();
       try {
         passImg = await loadImageElement(file);
+        passAiCutoutImg = null;
         passRot = 0; passPanX = 0; passPanY = 0; passBgColor = "none";
         document.getElementById("passZoom").value = 1.1;
         document.getElementById("passSmooth").value = 0;
         document.getElementById("passBright").value = 104;
-        document.getElementById("passTolWrap").classList.add("hidden");
+        document.getElementById("aiBgProgress").classList.add("hidden");
         document.getElementById("passLabel").textContent = "✓ Photo Loaded (" + file.name + ")";
         document.getElementById("passEditorWrap").classList.remove("hidden");
         updatePassportAll();
@@ -998,47 +1037,61 @@
       updatePassportAll();
     };
 
-    window.setPassBg = (color) => {
-      passBgColor = color;
-      document.getElementById("passTolWrap").classList.toggle("hidden", color === "none");
-      updatePassportAll();
-    };
-
     window.autoCleanPassportFace = () => {
       document.getElementById("passSmooth").value = 6;
       document.getElementById("passBright").value = 114;
       updatePassportAll();
     };
 
-    function hexToRgb(hex) {
-      const clean = hex.replace("#", "");
-      const num = parseInt(clean, 16);
-      return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
+    async function runAiBgRemoval() {
+      if (!passImg || passAiProcessing) return;
+      passAiProcessing = true;
+      const progEl = document.getElementById("aiBgProgress");
+      progEl.classList.remove("hidden");
+      progEl.className = "text-[11px] font-semibold text-indigo-700 pt-0.5";
+      progEl.textContent = "⏳ AI Background hata raha hai... (10-15 sec lagega)";
+
+      try {
+        const tempCanvas = document.createElement("canvas");
+        tempCanvas.width = passImg.width;
+        tempCanvas.height = passImg.height;
+        tempCanvas.getContext("2d").drawImage(passImg, 0, 0);
+
+        const blob = await new Promise((r) => tempCanvas.toBlob(r, "image/png"));
+        const resultBlob = await imglyRemoveBackground(blob);
+        const url = URL.createObjectURL(resultBlob);
+
+        passAiCutoutImg = await new Promise((resolve, reject) => {
+          const im = new Image();
+          im.onload = () => { URL.revokeObjectURL(url); resolve(im); };
+          im.onerror = reject;
+          im.src = url;
+        });
+
+        progEl.className = "text-[11px] font-semibold text-emerald-700 pt-0.5";
+        progEl.textContent = "✓ AI Background poora saaf ho gaya!";
+        updatePassportAll();
+      } catch (err) {
+        progEl.className = "text-[11px] font-semibold text-red-600 pt-0.5";
+        progEl.textContent = "AI BG Error: " + err.message;
+      } finally {
+        passAiProcessing = false;
+      }
     }
 
-    function applyBackgroundRemoval(ctx, w, h, targetHex, tolerance) {
-      const imgData = ctx.getImageData(0, 0, w, h);
-      const d = imgData.data;
-      const [tr, tg, tb] = hexToRgb(targetHex);
-
-      const samples = [];
-      const pts = [[4, 4], [w - 5, 4], [4, Math.floor(h * 0.2)], [w - 5, Math.floor(h * 0.2)]];
-      for (const [sx, sy] of pts) {
-        const i = (sy * w + sx) * 4;
-        samples.push([d[i], d[i + 1], d[i + 2]]);
+    window.setPassBg = async (color) => {
+      passBgColor = color;
+      if (color === "none") {
+        document.getElementById("aiBgProgress").classList.add("hidden");
+        updatePassportAll();
+        return;
       }
-      const br = samples.reduce((a, b) => a + b[0], 0) / samples.length;
-      const bg = samples.reduce((a, b) => a + b[1], 0) / samples.length;
-      const bb = samples.reduce((a, b) => a + b[2], 0) / samples.length;
-
-      for (let i = 0; i < d.length; i += 4) {
-        const dist = Math.hypot(d[i] - br, d[i + 1] - bg, d[i + 2] - bb);
-        if (dist < tolerance) {
-          d[i] = tr; d[i + 1] = tg; d[i + 2] = tb;
-        }
+      if (!passAiCutoutImg) {
+        await runAiBgRemoval();
+      } else {
+        updatePassportAll();
       }
-      ctx.putImageData(imgData, 0, 0);
-    }
+    };
 
     window.updatePassportAll = () => {
       if (!passImg) return;
@@ -1050,14 +1103,16 @@
       const zoom = parseFloat(document.getElementById("passZoom").value) || 1.1;
       const smooth = parseFloat(document.getElementById("passSmooth").value) || 0;
       const bright = parseFloat(document.getElementById("passBright").value) || 104;
-      const tol = parseFloat(document.getElementById("passTol").value) || 38;
+
+      // Use AI cutout image when a background color is selected and ready
+      const activeImg = (passBgColor !== "none" && passAiCutoutImg) ? passAiCutoutImg : passImg;
 
       ctx.clearRect(0, 0, cw, ch);
-      ctx.fillStyle = "#ffffff";
+      ctx.fillStyle = passBgColor !== "none" ? passBgColor : "#ffffff";
       ctx.fillRect(0, 0, cw, ch);
 
-      const effW = passRot % 180 === 0 ? passImg.width : passImg.height;
-      const effH = passRot % 180 === 0 ? passImg.height : passImg.width;
+      const effW = passRot % 180 === 0 ? activeImg.width : activeImg.height;
+      const effH = passRot % 180 === 0 ? activeImg.height : activeImg.width;
       const baseScale = Math.max(cw / effW, ch / effH);
       const scale = baseScale * zoom;
 
@@ -1067,20 +1122,17 @@
       ctx.filter = `brightness(${bright}%) contrast(${contrastVal}%) blur(${blurPx}px)`;
       ctx.translate(cw / 2 + passPanX, ch / 2 + passPanY);
       ctx.rotate((passRot * Math.PI) / 180);
-      ctx.drawImage(passImg, (-passImg.width * scale) / 2, (-passImg.height * scale) / 2, passImg.width * scale, passImg.height * scale);
+      ctx.drawImage(activeImg, (-activeImg.width * scale) / 2, (-activeImg.height * scale) / 2, activeImg.width * scale, activeImg.height * scale);
       ctx.restore();
 
-      if (passBgColor !== "none") {
-        applyBackgroundRemoval(ctx, cw, ch, passBgColor, tol);
-      }
-
+      // Build A4 Sheet with 6 Passport Photos at the very TOP (2mm margin ≈ 16px at 200 DPI)
       const a4W = 1654, a4H = 2339;
       const photoW = 248;
       const photoH = Math.round(photoW * (45 / 35));
-      const gap = 16;
+      const gap = 14;
       const totalRowW = 6 * photoW + 5 * gap;
       const startX = Math.round((a4W - totalRowW) / 2);
-      const topY = 55;
+      const topY = 16; // Sirf 2mm margin upar se
 
       const sheet = document.createElement("canvas");
       sheet.width = a4W; sheet.height = a4H;
@@ -1106,7 +1158,7 @@
 
       const statusEl = document.getElementById("passStatusText");
       statusEl.className = "text-xs font-semibold text-emerald-700";
-      statusEl.textContent = "✓ A4 ke top par 6 Passport photos (35×45 mm) set ho gayi (1 Page)";
+      statusEl.textContent = "✓ A4 ke bilkul upar (2mm margin) 6 Passport photos set ho gayi (1 Page)";
       setPayButtonsDisabled(false);
       updatePrice();
     };
@@ -1143,7 +1195,7 @@
     }
 
     window.setPrintType = (type) => {
-      if (uploadMode === "passport" && type === "bw") return; // Passport sirf Color mein hi niklega
+      if (uploadMode === "passport" && type === "bw") return;
       printType = type;
       document.getElementById("btnBW").className = type === "bw"
         ? "border-2 border-indigo-600 bg-indigo-50 text-indigo-700 rounded-xl p-3 text-center font-semibold transition"
@@ -1162,7 +1214,7 @@
 
     function getTotalAmount() {
       if (uploadMode === "passport") {
-        return copies * CONFIG.passportPrice; // 1 sheet = ₹30 (Color fixed)
+        return copies * CONFIG.passportPrice;
       }
       const rate = printType === "color" ? CONFIG.colorPrice : CONFIG.bwPrice;
       return pageCount * copies * rate;
@@ -1428,10 +1480,6 @@
         loadAdminData();
       } catch (err) { alert("Reprint fail ho gaya: " + err.message); }
     };
-
-    function escapeHtml(str) {
-      return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-    }
 
     window.resetApp = () => location.reload();
   </script>
