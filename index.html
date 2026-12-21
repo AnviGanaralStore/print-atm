@@ -419,7 +419,6 @@
       getFirestore, collection, addDoc, doc, onSnapshot, updateDoc, serverTimestamp,
       query, orderBy, limit, getDocs
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-    import imglyRemoveBackground from "https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.4.5/+esm";
 
     const CONFIG = {
       firebaseConfig: {
@@ -509,10 +508,11 @@
     // Single PAN Card State
     let panImg = null, panRot = 0;
 
-    // Passport Photo State (Fixed 35 x 45 mm • A4 Top 2mm • AI BG Remover)
+    // Passport Photo State (Fixed 35 x 45 mm • A4 Top 2mm • Lazy AI BG Remover)
     let passImg = null;
     let passAiCutoutImg = null;
     let passAiProcessing = false;
+    let aiBgRemoveFn = null; // Lazy-loaded only when Passport Photo is clicked
     let passRot = 0;
     let passPanX = 0;
     let passPanY = 0;
@@ -520,6 +520,24 @@
     let passDragging = false;
     let passStartX = 0;
     let passStartY = 0;
+
+    // Lazy load @imgly/background-removal ONLY when user clicks Passport Photo
+    async function preloadAiBg() {
+      if (aiBgRemoveFn) return aiBgRemoveFn;
+      const progEl = document.getElementById("aiBgProgress");
+      try {
+        const mod = await import("https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.4.5/+esm");
+        aiBgRemoveFn = mod.default || mod.removeBackground || mod;
+        return aiBgRemoveFn;
+      } catch (err) {
+        if (progEl) {
+          progEl.classList.remove("hidden");
+          progEl.className = "text-[11px] font-semibold text-red-600 pt-0.5";
+          progEl.textContent = "AI BG load error: " + err.message;
+        }
+        return null;
+      }
+    }
 
     function setPayButtonsDisabled(disabled) {
       document.getElementById("proceedBtn").disabled = disabled;
@@ -629,6 +647,7 @@
         bwBtn.disabled = true;
         bwBtn.classList.add("opacity-40", "cursor-not-allowed");
         document.getElementById("colorRateText").textContent = `₹${CONFIG.passportPrice} / sheet (Fixed Color)`;
+        preloadAiBg(); // Activate AI Background Remover ONLY when Passport Photo is clicked
         if (passImg) updatePassportAll();
       } else {
         bwBtn.disabled = false;
@@ -984,7 +1003,7 @@
       updatePrice();
     }
 
-    // 2D. Passport Photo (Fixed 35 x 45 mm • A4 Top 2mm • Real AI Background Remover)
+    // 2D. Passport Photo (Fixed 35 x 45 mm • A4 Top 2mm • Lazy AI Background Remover)
     document.getElementById("passInput").addEventListener("change", async (e) => {
       const file = e.target.files[0];
       if (!file) return;
@@ -1052,13 +1071,16 @@
       progEl.textContent = "⏳ AI Background hata raha hai... (10-15 sec lagega)";
 
       try {
+        const removeFn = await preloadAiBg();
+        if (!removeFn) throw new Error("AI Library load nahi hui.");
+
         const tempCanvas = document.createElement("canvas");
         tempCanvas.width = passImg.width;
         tempCanvas.height = passImg.height;
         tempCanvas.getContext("2d").drawImage(passImg, 0, 0);
 
         const blob = await new Promise((r) => tempCanvas.toBlob(r, "image/png"));
-        const resultBlob = await imglyRemoveBackground(blob);
+        const resultBlob = await removeFn(blob);
         const url = URL.createObjectURL(resultBlob);
 
         passAiCutoutImg = await new Promise((resolve, reject) => {
@@ -1104,7 +1126,6 @@
       const smooth = parseFloat(document.getElementById("passSmooth").value) || 0;
       const bright = parseFloat(document.getElementById("passBright").value) || 104;
 
-      // Use AI cutout image when a background color is selected and ready
       const activeImg = (passBgColor !== "none" && passAiCutoutImg) ? passAiCutoutImg : passImg;
 
       ctx.clearRect(0, 0, cw, ch);
