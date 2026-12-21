@@ -35,27 +35,33 @@
       <!-- Error Alert Box -->
       <div id="errorBox" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium"></div>
 
-      <!-- Mode Switcher: Normal File vs Aadhaar ID vs PAN Card -->
+      <!-- Mode Switcher: 2x2 Grid (PDF/Photo, Aadhaar/ID, PAN Card, Passport Photo) -->
       <div>
         <label class="block text-sm font-semibold text-slate-700 mb-2">1. Kya Print Karna Hai?</label>
-        <div class="grid grid-cols-3 gap-2">
+        <div class="grid grid-cols-2 gap-2">
           <button type="button" id="modeDocBtn" onclick="setUploadMode('doc')"
-            class="border-2 border-indigo-600 bg-indigo-50 text-indigo-700 rounded-xl p-2 text-center font-semibold text-xs transition">
+            class="border-2 border-indigo-600 bg-indigo-50 text-indigo-700 rounded-xl p-2.5 text-center font-semibold text-xs transition">
             <div class="text-lg mb-0.5">📄</div>
             <div>PDF / Photo</div>
             <div class="text-[10px] font-normal opacity-80">Full Page</div>
           </button>
           <button type="button" id="modeIdBtn" onclick="setUploadMode('idcard')"
-            class="border-2 border-slate-200 bg-white text-slate-700 rounded-xl p-2 text-center font-semibold text-xs transition">
+            class="border-2 border-slate-200 bg-white text-slate-700 rounded-xl p-2.5 text-center font-semibold text-xs transition">
             <div class="text-lg mb-0.5">🪪</div>
             <div>Aadhaar / ID</div>
             <div class="text-[10px] font-normal text-slate-500">Front + Back</div>
           </button>
           <button type="button" id="modePanBtn" onclick="setUploadMode('pancard')"
-            class="border-2 border-slate-200 bg-white text-slate-700 rounded-xl p-2 text-center font-semibold text-xs transition">
+            class="border-2 border-slate-200 bg-white text-slate-700 rounded-xl p-2.5 text-center font-semibold text-xs transition">
             <div class="text-lg mb-0.5">💳</div>
             <div>PAN Card</div>
             <div class="text-[10px] font-normal text-slate-500">1 Side Chhota</div>
+          </button>
+          <button type="button" id="modePassBtn" onclick="setUploadMode('passport')"
+            class="border-2 border-slate-200 bg-white text-slate-700 rounded-xl p-2.5 text-center font-semibold text-xs transition">
+            <div class="text-lg mb-0.5">📸</div>
+            <div>Passport Photo</div>
+            <div class="text-[10px] font-normal text-slate-500">35×45 mm • 6 Pic A4</div>
           </button>
         </div>
       </div>
@@ -102,7 +108,6 @@
       <!-- Mode B: Aadhaar / ID Card (Front + Back) Upload -->
       <div id="idCardUploadSection" class="hidden space-y-3">
         <div class="grid grid-cols-2 gap-3">
-          <!-- Front Upload -->
           <div class="space-y-1.5">
             <div class="relative flex flex-col items-center justify-center border-2 border-dashed border-indigo-300 rounded-xl p-3.5 bg-indigo-50/40 hover:bg-indigo-50 transition text-center min-h-[110px]">
               <input id="idFrontInput" type="file" accept="image/*"
@@ -117,7 +122,6 @@
             </button>
           </div>
 
-          <!-- Back Upload -->
           <div class="space-y-1.5">
             <div class="relative flex flex-col items-center justify-center border-2 border-dashed border-indigo-300 rounded-xl p-3.5 bg-indigo-50/40 hover:bg-indigo-50 transition text-center min-h-[110px]">
               <input id="idBackInput" type="file" accept="image/*"
@@ -133,7 +137,6 @@
           </div>
         </div>
 
-        <!-- A4 Live Preview for ID Card -->
         <div id="idPreviewBox" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-3 text-center space-y-2">
           <div class="flex items-center justify-between text-[11px] font-semibold text-slate-600">
             <span>A4 Bada Size Preview (Enhanced)</span>
@@ -161,7 +164,6 @@
           </button>
         </div>
 
-        <!-- A4 Live Preview for PAN Card -->
         <div id="panPreviewBox" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-3 text-center space-y-2">
           <div class="flex items-center justify-between text-[11px] font-semibold text-slate-600">
             <span>A4 Bada Size Preview (Enhanced)</span>
@@ -171,6 +173,111 @@
             class="mx-auto w-44 rounded border border-slate-300 shadow-sm bg-white" />
         </div>
         <p id="panStatusText" class="text-xs font-medium text-slate-500">Apne PAN Card ki saaf photo upload karein</p>
+      </div>
+
+      <!-- Mode D: Passport Photo (Fixed 35 × 45 mm • A4 Top 6 Pic) -->
+      <div id="passportUploadSection" class="hidden space-y-3">
+        <div class="flex items-center justify-between bg-indigo-50 border border-indigo-200 rounded-xl px-3 py-2">
+          <span class="text-[11px] font-semibold text-indigo-800">Fixed Size: Indian Passport</span>
+          <span class="text-[11px] font-bold bg-indigo-600 text-white px-2 py-0.5 rounded-full">35 × 45 mm</span>
+        </div>
+
+        <!-- Upload Box -->
+        <div class="relative flex flex-col items-center justify-center border-2 border-dashed border-indigo-300 rounded-xl p-4 bg-indigo-50/40 hover:bg-indigo-50 transition text-center">
+          <input id="passInput" type="file" accept="image/*"
+            class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" />
+          <span class="text-3xl mb-1">📸</span>
+          <span id="passLabel" class="text-sm font-semibold text-indigo-700">Passport Photo Chunein</span>
+          <span class="text-[11px] text-slate-500 mt-0.5">A4 ke top par 6 photo (1 line mein) automatic set hongi</span>
+        </div>
+
+        <!-- Editor & Preview (shows after photo loaded) -->
+        <div id="passEditorWrap" class="hidden space-y-3 bg-slate-50 border border-slate-200 rounded-xl p-3">
+          <!-- Interactive Crop Box (35:45 ratio) -->
+          <div class="text-center">
+            <p class="text-[11px] text-slate-500 mb-1.5">Photo ko finger/mouse se drag karke beech mein set karein</p>
+            <div class="relative mx-auto overflow-hidden rounded-lg border-2 border-indigo-600 bg-white shadow-sm touch-none cursor-move"
+                 style="width: 175px; height: 225px;" id="passCropContainer">
+              <canvas id="passCropCanvas" width="350" height="450" class="w-full h-full block"></canvas>
+            </div>
+          </div>
+
+          <!-- Zoom & Rotate -->
+          <div class="space-y-2">
+            <div class="flex items-center gap-2 text-xs">
+              <span class="w-12 text-slate-600 font-medium">Zoom</span>
+              <input id="passZoom" type="range" min="1" max="3" step="0.02" value="1.1"
+                oninput="updatePassportAll()" class="flex-1 accent-indigo-600" />
+            </div>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button type="button" onclick="rotatePassport(-90)"
+                class="py-1.5 rounded-lg bg-white border border-slate-300 text-[11px] font-semibold text-slate-700 hover:bg-slate-100">
+                ↺ -90°
+              </button>
+              <button type="button" onclick="rotatePassport(90)"
+                class="py-1.5 rounded-lg bg-white border border-slate-300 text-[11px] font-semibold text-slate-700 hover:bg-slate-100">
+                ↻ +90°
+              </button>
+              <button type="button" onclick="resetPassportCrop()"
+                class="py-1.5 rounded-lg bg-white border border-slate-300 text-[11px] font-semibold text-slate-700 hover:bg-slate-100">
+                Reset
+              </button>
+            </div>
+          </div>
+
+          <!-- Background Color -->
+          <div class="pt-2 border-t border-slate-200 space-y-1.5">
+            <div class="flex items-center justify-between text-[11px] font-semibold text-slate-700">
+              <span>Background Color Badlein</span>
+              <label class="flex items-center gap-1 cursor-pointer text-indigo-600">
+                <input id="passCustomBg" type="color" value="#ffffff" onchange="setPassBg(this.value)" class="w-5 h-5 border-0 p-0 bg-transparent cursor-pointer" />
+                <span>Custom</span>
+              </label>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" onclick="setPassBg('none')" class="px-2 py-1 rounded-md border border-slate-300 bg-white text-[10px] font-semibold text-slate-700">Original</button>
+              <button type="button" onclick="setPassBg('#ffffff')" title="White" class="w-6 h-6 rounded-full border-2 border-slate-400 bg-white"></button>
+              <button type="button" onclick="setPassBg('#dbeafe')" title="Light Blue" class="w-6 h-6 rounded-full border border-slate-300 bg-[#dbeafe]"></button>
+              <button type="button" onclick="setPassBg('#1d4ed8')" title="Royal Blue" class="w-6 h-6 rounded-full border border-slate-300 bg-[#1d4ed8]"></button>
+              <button type="button" onclick="setPassBg('#dc2626')" title="Red" class="w-6 h-6 rounded-full border border-slate-300 bg-[#dc2626]"></button>
+              <button type="button" onclick="setPassBg('#e5e7eb')" title="Light Grey" class="w-6 h-6 rounded-full border border-slate-300 bg-[#e5e7eb]"></button>
+            </div>
+            <div id="passTolWrap" class="hidden flex items-center gap-2 text-[11px] pt-1">
+              <span class="text-slate-600 w-16">BG Clear</span>
+              <input id="passTol" type="range" min="15" max="90" value="38" oninput="updatePassportAll()" class="flex-1 accent-indigo-600" />
+            </div>
+          </div>
+
+          <!-- Face Clean / Daag-Dhabba Saaf -->
+          <div class="pt-2 border-t border-slate-200 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-semibold text-slate-700">Face Clean (Daag-Dhabba Saaf)</span>
+              <button type="button" onclick="autoCleanPassportFace()"
+                class="px-2.5 py-1 rounded-full bg-emerald-600 text-white text-[10px] font-bold hover:bg-emerald-700 transition">
+                ✨ 1-Click Auto Clean
+              </button>
+            </div>
+            <div class="flex items-center gap-2 text-[11px]">
+              <span class="w-16 text-slate-600">Smooth</span>
+              <input id="passSmooth" type="range" min="0" max="10" value="0" oninput="updatePassportAll()" class="flex-1 accent-indigo-600" />
+            </div>
+            <div class="flex items-center gap-2 text-[11px]">
+              <span class="w-16 text-slate-600">Bright</span>
+              <input id="passBright" type="range" min="80" max="140" value="104" oninput="updatePassportAll()" class="flex-1 accent-indigo-600" />
+            </div>
+          </div>
+
+          <!-- A4 Top 6 Pic Live Preview -->
+          <div class="pt-2 border-t border-slate-200 text-center space-y-1.5">
+            <div class="flex items-center justify-between text-[11px] font-semibold text-slate-600">
+              <span>A4 Top 6 Photos Preview (35×45 mm)</span>
+              <span class="text-emerald-700">✓ 1 Page Set</span>
+            </div>
+            <img id="passSheetPreview" alt="A4 Passport Sheet Preview"
+              class="mx-auto w-48 rounded border border-slate-300 shadow-sm bg-white" />
+          </div>
+        </div>
+        <p id="passStatusText" class="text-xs font-medium text-slate-500">Saaf chehre wali photo upload karein</p>
       </div>
 
       <!-- Print Type -->
@@ -210,7 +317,6 @@
       <div class="grid grid-cols-2 gap-2.5">
         <button id="proceedBtn" type="button" onclick="createOrder('upi')" disabled
           class="w-full py-3.5 px-2 rounded-xl bg-indigo-600 text-white font-bold text-sm shadow-md hover:bg-indigo-700 disabled:bg-slate-300 disabled:cursor-not-allowed transition flex items-center justify-center gap-1.5">
-          <!-- Online Payment Icon -->
           <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <rect x="2" y="5" width="20" height="14" rx="2" />
             <path d="M2 10h20M6 15h4" stroke-linecap="round" />
@@ -220,7 +326,6 @@
 
         <button id="cashBtn" type="button" onclick="createOrder('cash')" disabled
           class="w-full py-3.5 px-2 rounded-xl bg-emerald-600 text-white font-bold text-sm shadow-md hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed transition flex items-center justify-center gap-1.5">
-          <!-- Real Cash Note Icon -->
           <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
             <rect x="2" y="6" width="20" height="12" rx="2" />
             <circle cx="12" cy="12" r="2.5" />
@@ -242,7 +347,6 @@
         <p id="payAmountDisplay" class="text-3xl font-extrabold text-slate-800">₹0</p>
       </div>
 
-      <!-- QR Code Box (For UPI) -->
       <div id="qrWrapper" class="flex flex-col items-center justify-center bg-slate-50 p-4 rounded-2xl border border-slate-200">
         <p class="text-xs font-semibold text-slate-700 mb-2">Anvi Cosmetics and General Store</p>
         <div id="qrcode" class="bg-white p-2.5 rounded-xl shadow-sm border border-slate-100"></div>
@@ -254,7 +358,6 @@
         </a>
       </div>
 
-      <!-- Cash Payment Box (For Cash) -->
       <div id="cashWrapper" class="hidden flex-col items-center justify-center bg-emerald-50 p-5 rounded-2xl border border-emerald-200 space-y-2">
         <div class="text-4xl">💵</div>
         <p class="text-base font-bold text-emerald-900">Cash Payment Chuna Gaya Hai</p>
@@ -263,7 +366,6 @@
         </p>
       </div>
 
-      <!-- Printing Progress Box -->
       <div id="printingBox" class="hidden py-6 space-y-2.5">
         <div id="printingIcon" class="text-5xl">🖨️</div>
         <h2 id="printingTitle" class="text-lg font-bold text-slate-800">Printing Chal Rahi Hai...</h2>
@@ -292,7 +394,6 @@
         </button>
       </div>
 
-      <!-- Today Summary Cards -->
       <div class="grid grid-cols-3 gap-2.5 text-center">
         <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5">
           <div class="text-[11px] text-emerald-700 font-medium">Aaj Ki Kamai</div>
@@ -310,7 +411,6 @@
 
       <div id="adminAlertBox" class="hidden p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold text-center"></div>
 
-      <!-- Recent 10 Orders List -->
       <div>
         <div class="flex items-center justify-between mb-2">
           <span class="text-xs font-bold text-slate-700">Pichhle 10 Orders (Approve / Reprint)</span>
@@ -342,8 +442,8 @@
       },
       shopName: "Anvi Cosmetics and General Store",
       upiId: "6200076771@okbizaxis",
-      bwPrice: 5,          // Black & White rate per page (₹)
-      colorPrice: 10,      // Color rate per page (₹)
+      bwPrice: 5,
+      colorPrice: 10,
       shopkeeperPin: "6771"
     };
 
@@ -354,7 +454,7 @@
     const app = initializeApp(CONFIG.firebaseConfig);
     const db = getFirestore(app);
 
-    let uploadMode = "doc"; // "doc" | "idcard" | "pancard"
+    let uploadMode = "doc"; // "doc" | "idcard" | "pancard" | "passport"
     let selectedFileName = "";
     let originalPdfFileName = "";
     let isReadyToPay = false;
@@ -362,7 +462,7 @@
     let fullPdfBase64Pure = "";
     let fullPdfArrayBuffer = null;
     let totalPdfPages = 1;
-    let pageRangeMode = "all"; // "all" | "custom"
+    let pageRangeMode = "all";
     let selectedPageNumbers = [];
     let pageCount = 1;
     let printType = "bw";
@@ -372,15 +472,21 @@
     let adminUnlocked = false;
     let cachedOrdersMap = {};
 
-    // ID Card State (Front + Back)
-    let idFrontImg = null;
-    let idBackImg = null;
-    let idFrontRot = 0;
-    let idBackRot = 0;
+    // ID Card State
+    let idFrontImg = null, idBackImg = null, idFrontRot = 0, idBackRot = 0;
 
     // Single PAN Card State
-    let panImg = null;
-    let panRot = 0;
+    let panImg = null, panRot = 0;
+
+    // Passport Photo State (Fixed 35 x 45 mm • A4 Top 6 Pic)
+    let passImg = null;
+    let passRot = 0;
+    let passPanX = 0;
+    let passPanY = 0;
+    let passBgColor = "none";
+    let passDragging = false;
+    let passStartX = 0;
+    let passStartY = 0;
 
     function setPayButtonsDisabled(disabled) {
       document.getElementById("proceedBtn").disabled = disabled;
@@ -399,7 +505,6 @@
       box.classList.add("hidden");
     }
 
-    // Voice Announcement Helper (Hindi / Indian English fallback)
     function unlockSpeechEngine() {
       try {
         if ("speechSynthesis" in window) {
@@ -430,11 +535,9 @@
       } catch (e) {}
     };
 
-    if ("speechSynthesis" in window) {
-      window.speechSynthesis.getVoices();
-    }
+    if ("speechSynthesis" in window) window.speechSynthesis.getVoices();
 
-    // 1. Live Printer Online/Offline Status Check
+    // 1. Live Printer Online/Offline Status
     onSnapshot(
       doc(db, "shop_status", "main"),
       (snap) => {
@@ -459,7 +562,7 @@
       }
     );
 
-    // Switch between Normal Doc, Aadhaar ID Card & PAN Card Mode
+    // Switch Modes
     window.setUploadMode = (mode) => {
       uploadMode = mode;
       clearError();
@@ -474,16 +577,18 @@
       selectedPageNumbers = [];
       setPayButtonsDisabled(true);
 
-      const activeBtnClass = "border-2 border-indigo-600 bg-indigo-50 text-indigo-700 rounded-xl p-2 text-center font-semibold text-xs transition";
-      const inactiveBtnClass = "border-2 border-slate-200 bg-white text-slate-700 rounded-xl p-2 text-center font-semibold text-xs transition";
+      const activeBtnClass = "border-2 border-indigo-600 bg-indigo-50 text-indigo-700 rounded-xl p-2.5 text-center font-semibold text-xs transition";
+      const inactiveBtnClass = "border-2 border-slate-200 bg-white text-slate-700 rounded-xl p-2.5 text-center font-semibold text-xs transition";
 
       document.getElementById("modeDocBtn").className = mode === "doc" ? activeBtnClass : inactiveBtnClass;
       document.getElementById("modeIdBtn").className = mode === "idcard" ? activeBtnClass : inactiveBtnClass;
       document.getElementById("modePanBtn").className = mode === "pancard" ? activeBtnClass : inactiveBtnClass;
+      document.getElementById("modePassBtn").className = mode === "passport" ? activeBtnClass : inactiveBtnClass;
 
       document.getElementById("docUploadSection").classList.toggle("hidden", mode !== "doc");
       document.getElementById("idCardUploadSection").classList.toggle("hidden", mode !== "idcard");
       document.getElementById("panCardUploadSection").classList.toggle("hidden", mode !== "pancard");
+      document.getElementById("passportUploadSection").classList.toggle("hidden", mode !== "passport");
 
       if (mode === "doc") {
         document.getElementById("fileInput").value = "";
@@ -495,11 +600,14 @@
         if (idFrontImg || idBackImg) buildIdCardA4Sheet();
       } else if (mode === "pancard") {
         if (panImg) buildPanCardA4Sheet();
+      } else if (mode === "passport") {
+        setPrintType("color"); // Passport photo usually Color
+        if (passImg) updatePassportAll();
       }
       updatePrice();
     };
 
-    // PDF Page Range Helpers (All Pages vs Custom Pages like 1, 5 or 1-5)
+    // PDF Page Range Helpers
     window.setPageRangeMode = (mode) => {
       pageRangeMode = mode;
       const allBtn = document.getElementById("rangeAllBtn");
@@ -604,7 +712,7 @@
       return await newDoc.saveAsBase64({ dataUri: false });
     }
 
-    // 2A. Normal File Upload & Auto Page Count
+    // 2A. Normal File Upload
     document.getElementById("fileInput").addEventListener("change", async (e) => {
       const file = e.target.files[0];
       if (!file) return;
@@ -673,24 +781,16 @@
       }
     });
 
-    // Helper: Load Image
     function loadImageElement(file) {
       return new Promise((resolve, reject) => {
         const img = new Image();
         const url = URL.createObjectURL(file);
-        img.onload = () => {
-          URL.revokeObjectURL(url);
-          resolve(img);
-        };
-        img.onerror = () => {
-          URL.revokeObjectURL(url);
-          reject(new Error("Sirf JPG ya PNG photo hi chunein"));
-        };
+        img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Sirf JPG ya PNG photo hi chunein")); };
         img.src = url;
       });
     }
 
-    // Helper: Draw Enhanced & Bigger Card Box on A4 Canvas
     function drawCardOnA4(ctx, img, rot, boxX, boxY, boxW, boxH) {
       ctx.save();
       ctx.fillStyle = "#ffffff";
@@ -702,20 +802,13 @@
         const pad = 4;
         const scale = Math.min((boxW - pad * 2) / effW, (boxH - pad * 2) / effH);
 
-        // Auto-Enhance: Brightness + Contrast + Crisp look
         ctx.filter = "contrast(1.38) brightness(1.09) saturate(1.12)";
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = "high";
 
         ctx.translate(boxX + boxW / 2, boxY + boxH / 2);
         ctx.rotate((rot * Math.PI) / 180);
-        ctx.drawImage(
-          img,
-          (-img.width * scale) / 2,
-          (-img.height * scale) / 2,
-          img.width * scale,
-          img.height * scale
-        );
+        ctx.drawImage(img, (-img.width * scale) / 2, (-img.height * scale) / 2, img.width * scale, img.height * scale);
       }
       ctx.restore();
 
@@ -726,7 +819,7 @@
       ctx.restore();
     }
 
-    // 2B. Aadhaar / ID Card (Front + Back) Handlers
+    // 2B. Aadhaar / ID Card
     document.getElementById("idFrontInput").addEventListener("change", async (e) => {
       const file = e.target.files[0];
       if (!file) return;
@@ -737,9 +830,7 @@
         document.getElementById("idFrontLabel").textContent = "✓ Front Loaded";
         document.getElementById("rotFrontBtn").classList.remove("hidden");
         buildIdCardA4Sheet();
-      } catch (err) {
-        showError(err.message);
-      }
+      } catch (err) { showError(err.message); }
     });
 
     document.getElementById("idBackInput").addEventListener("change", async (e) => {
@@ -752,9 +843,7 @@
         document.getElementById("idBackLabel").textContent = "✓ Back Loaded";
         document.getElementById("rotBackBtn").classList.remove("hidden");
         buildIdCardA4Sheet();
-      } catch (err) {
-        showError(err.message);
-      }
+      } catch (err) { showError(err.message); }
     });
 
     window.rotateIdSide = (side) => {
@@ -765,14 +854,12 @@
 
     function buildIdCardA4Sheet() {
       const a4W = 1654, a4H = 2339;
-      const cardW = 762, cardH = 480;   // Bada size (lagbhag 9.6 × 6.1 cm)
+      const cardW = 762, cardH = 480;
       const marginX = 48, gapX = 34, topY = 60;
 
       const canvas = document.createElement("canvas");
-      canvas.width = a4W;
-      canvas.height = a4H;
+      canvas.width = a4W; canvas.height = a4H;
       const ctx = canvas.getContext("2d");
-
       ctx.fillStyle = "#ffffff";
       ctx.fillRect(0, 0, a4W, a4H);
 
@@ -806,7 +893,7 @@
       updatePrice();
     }
 
-    // 2C. Single PAN Card (Bigger & Enhanced on A4) Handlers
+    // 2C. PAN Card
     document.getElementById("panInput").addEventListener("change", async (e) => {
       const file = e.target.files[0];
       if (!file) return;
@@ -817,9 +904,7 @@
         document.getElementById("panLabel").textContent = "✓ PAN Card Loaded";
         document.getElementById("rotPanBtn").classList.remove("hidden");
         buildPanCardA4Sheet();
-      } catch (err) {
-        showError(err.message);
-      }
+      } catch (err) { showError(err.message); }
     });
 
     window.rotatePanCard = () => {
@@ -829,23 +914,17 @@
     };
 
     function buildPanCardA4Sheet() {
-            const a4W = 1654, a4H = 2339;
+      const a4W = 1654, a4H = 2339;
       const cardW = 762, cardH = 480;
-      const marginX = Math.round((a4W - cardW) / 2);  // Bilkul beech (Center) mein
-      const topY = 60;                                // Upar se halka neeche
-
+      const marginX = Math.round((a4W - cardW) / 2);
+      const topY = 60;
 
       const canvas = document.createElement("canvas");
-      canvas.width = a4W;
-      canvas.height = a4H;
+      canvas.width = a4W; canvas.height = a4H;
       const ctx = canvas.getContext("2d");
-
       ctx.fillStyle = "#ffffff";
       ctx.fillRect(0, 0, a4W, a4H);
-
-      if (panImg) {
-        drawCardOnA4(ctx, panImg, panRot, marginX, topY, cardW, cardH);
-      }
+      if (panImg) drawCardOnA4(ctx, panImg, panRot, marginX, topY, cardW, cardH);
 
       const dataUrl = canvas.toDataURL("image/jpeg", 0.92);
       document.getElementById("panPreviewBox").classList.remove("hidden");
@@ -862,6 +941,175 @@
       setPayButtonsDisabled(false);
       updatePrice();
     }
+
+    // 2D. Passport Photo (Fixed 35 x 45 mm • A4 Top 6 Pic)
+    document.getElementById("passInput").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      clearError();
+      try {
+        passImg = await loadImageElement(file);
+        passRot = 0; passPanX = 0; passPanY = 0; passBgColor = "none";
+        document.getElementById("passZoom").value = 1.1;
+        document.getElementById("passSmooth").value = 0;
+        document.getElementById("passBright").value = 104;
+        document.getElementById("passTolWrap").classList.add("hidden");
+        document.getElementById("passLabel").textContent = "✓ Photo Loaded (" + file.name + ")";
+        document.getElementById("passEditorWrap").classList.remove("hidden");
+        updatePassportAll();
+      } catch (err) { showError(err.message); }
+    });
+
+    // Touch & Mouse Drag to Pan inside 35x45 box
+    const cropBox = document.getElementById("passCropContainer");
+    const startDrag = (x, y) => { passDragging = true; passStartX = x; passStartY = y; };
+    const moveDrag = (x, y) => {
+      if (!passDragging || !passImg) return;
+      passPanX += (x - passStartX) * 2;
+      passPanY += (y - passStartY) * 2;
+      passStartX = x; passStartY = y;
+      updatePassportAll();
+    };
+    const endDrag = () => { passDragging = false; };
+
+    cropBox.addEventListener("mousedown", (e) => startDrag(e.clientX, e.clientY));
+    window.addEventListener("mousemove", (e) => moveDrag(e.clientX, e.clientY));
+    window.addEventListener("mouseup", endDrag);
+    cropBox.addEventListener("touchstart", (e) => {
+      if (e.touches[0]) startDrag(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+    cropBox.addEventListener("touchmove", (e) => {
+      if (e.touches[0]) moveDrag(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+    window.addEventListener("touchend", endDrag);
+
+    window.rotatePassport = (deg) => {
+      if (!passImg) return;
+      passRot = (passRot + deg + 360) % 360;
+      updatePassportAll();
+    };
+
+    window.resetPassportCrop = () => {
+      passRot = 0; passPanX = 0; passPanY = 0;
+      document.getElementById("passZoom").value = 1.1;
+      updatePassportAll();
+    };
+
+    window.setPassBg = (color) => {
+      passBgColor = color;
+      document.getElementById("passTolWrap").classList.toggle("hidden", color === "none");
+      updatePassportAll();
+    };
+
+    window.autoCleanPassportFace = () => {
+      document.getElementById("passSmooth").value = 6;
+      document.getElementById("passBright").value = 114;
+      updatePassportAll();
+    };
+
+    function hexToRgb(hex) {
+      const clean = hex.replace("#", "");
+      const num = parseInt(clean, 16);
+      return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
+    }
+
+    function applyBackgroundRemoval(ctx, w, h, targetHex, tolerance) {
+      const imgData = ctx.getImageData(0, 0, w, h);
+      const d = imgData.data;
+      const [tr, tg, tb] = hexToRgb(targetHex);
+
+      // Sample corners to estimate background color
+      const samples = [];
+      const pts = [[4, 4], [w - 5, 4], [4, Math.floor(h * 0.2)], [w - 5, Math.floor(h * 0.2)]];
+      for (const [sx, sy] of pts) {
+        const i = (sy * w + sx) * 4;
+        samples.push([d[i], d[i + 1], d[i + 2]]);
+      }
+      const br = samples.reduce((a, b) => a + b[0], 0) / samples.length;
+      const bg = samples.reduce((a, b) => a + b[1], 0) / samples.length;
+      const bb = samples.reduce((a, b) => a + b[2], 0) / samples.length;
+
+      for (let i = 0; i < d.length; i += 4) {
+        const dist = Math.hypot(d[i] - br, d[i + 1] - bg, d[i + 2] - bb);
+        if (dist < tolerance) {
+          d[i] = tr; d[i + 1] = tg; d[i + 2] = tb;
+        }
+      }
+      ctx.putImageData(imgData, 0, 0);
+    }
+
+    window.updatePassportAll = () => {
+      if (!passImg) return;
+      const cropCanvas = document.getElementById("passCropCanvas");
+      const cw = cropCanvas.width;  // 350 (35mm ratio)
+      const ch = cropCanvas.height; // 450 (45mm ratio)
+      const ctx = cropCanvas.getContext("2d");
+
+      const zoom = parseFloat(document.getElementById("passZoom").value) || 1.1;
+      const smooth = parseFloat(document.getElementById("passSmooth").value) || 0;
+      const bright = parseFloat(document.getElementById("passBright").value) || 104;
+      const tol = parseFloat(document.getElementById("passTol").value) || 38;
+
+      ctx.clearRect(0, 0, cw, ch);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, cw, ch);
+
+      const effW = passRot % 180 === 0 ? passImg.width : passImg.height;
+      const effH = passRot % 180 === 0 ? passImg.height : passImg.width;
+      const baseScale = Math.max(cw / effW, ch / effH);
+      const scale = baseScale * zoom;
+
+      ctx.save();
+      // Face Clean / Smooth & Brightness filter
+      const blurPx = (smooth * 0.14).toFixed(2);
+      const contrastVal = (100 + smooth * 1.6).toFixed(0);
+      ctx.filter = `brightness(${bright}%) contrast(${contrastVal}%) blur(${blurPx}px)`;
+      ctx.translate(cw / 2 + passPanX, ch / 2 + passPanY);
+      ctx.rotate((passRot * Math.PI) / 180);
+      ctx.drawImage(passImg, (-passImg.width * scale) / 2, (-passImg.height * scale) / 2, passImg.width * scale, passImg.height * scale);
+      ctx.restore();
+
+      if (passBgColor !== "none") {
+        applyBackgroundRemoval(ctx, cw, ch, passBgColor, tol);
+      }
+
+      // Build A4 Sheet (Top Row: 6 Photos of 35 × 45 mm)
+      const a4W = 1654, a4H = 2339; // 200 DPI A4
+      const photoW = 248;           // ~31.5-35mm fitted cleanly 6 across with gap
+      const photoH = Math.round(photoW * (45 / 35)); // exact 35:45 ratio
+      const gap = 16;
+      const totalRowW = 6 * photoW + 5 * gap;
+      const startX = Math.round((a4W - totalRowW) / 2);
+      const topY = 55;
+
+      const sheet = document.createElement("canvas");
+      sheet.width = a4W; sheet.height = a4H;
+      const sctx = sheet.getContext("2d");
+      sctx.fillStyle = "#ffffff";
+      sctx.fillRect(0, 0, a4W, a4H);
+
+      for (let i = 0; i < 6; i++) {
+        const px = startX + i * (photoW + gap);
+        sctx.drawImage(cropCanvas, px, topY, photoW, photoH);
+        sctx.strokeStyle = "#94a3b8";
+        sctx.lineWidth = 2;
+        sctx.strokeRect(px, topY, photoW, photoH);
+      }
+
+      const dataUrl = sheet.toDataURL("image/jpeg", 0.90);
+      document.getElementById("passSheetPreview").src = dataUrl;
+
+      fileBase64Pure = dataUrl.split(",")[1];
+      selectedFileName = "Passport_35x45mm_6Pic_A4.jpg";
+      pageCount = 1;
+      isReadyToPay = true;
+
+      const statusEl = document.getElementById("passStatusText");
+      statusEl.className = "text-xs font-semibold text-emerald-700";
+      statusEl.textContent = "✓ A4 ke top par 6 Passport photos (35×45 mm) set ho gayi (1 Page)";
+      setPayButtonsDisabled(false);
+      updatePrice();
+    };
 
     function fileToPureBase64(file) {
       return new Promise((resolve, reject) => {
@@ -885,15 +1133,11 @@
             if (width > height) { height = (height / width) * maxDim; width = maxDim; }
             else { width = (width / height) * maxDim; height = maxDim; }
           }
-          canvas.width = width;
-          canvas.height = height;
+          canvas.width = width; canvas.height = height;
           canvas.getContext("2d").drawImage(img, 0, 0, width, height);
           resolve(canvas.toDataURL("image/jpeg", 0.85).split(",")[1]);
         };
-        img.onerror = () => {
-          URL.revokeObjectURL(objUrl);
-          reject(new Error("Sirf PDF, JPG ya PNG file hi chunein"));
-        };
+        img.onerror = () => { URL.revokeObjectURL(objUrl); reject(new Error("Sirf PDF, JPG ya PNG file hi chunein")); };
         img.src = objUrl;
       });
     }
@@ -925,7 +1169,7 @@
       document.getElementById("totalAmount").textContent = `₹${total}`;
     }
 
-    // 3. Create Order & Show UPI QR or Cash Message
+    // 3. Create Order
     window.createOrder = async (paymentMethod = "upi") => {
       if (!isReadyToPay) return;
       unlockSpeechEngine();
@@ -942,14 +1186,13 @@
         let finalBase64 = fileBase64Pure;
         let finalFileName = selectedFileName || "document.jpg";
 
-        // Agar PDF ke kuchh chune hue page hain to unki nayi chhoti PDF banayein
         if (uploadMode === "doc" && fullPdfArrayBuffer && pageRangeMode === "custom" && selectedPageNumbers.length > 0) {
           finalBase64 = await extractSelectedPdfPagesBase64(fullPdfArrayBuffer, selectedPageNumbers);
           finalFileName = `Pages_${selectedPageNumbers.join("-")}_${originalPdfFileName}`;
         }
 
         if (!finalBase64 || finalBase64.length > 980000) {
-          showError("Selected pages ki PDF 750 KB se badi hai. Kripya kam page chunein.");
+          showError("Selected file 750 KB se badi hai. Kripya kam page chunein.");
           setPayButtonsDisabled(false);
           activeBtn.innerHTML = oldHtml;
           return;
@@ -999,7 +1242,6 @@
           new QRCode(qrContainer, { text: upiUrl, width: 190, height: 190 });
         }
 
-        // Listen for Payment & Printing Updates
         onSnapshot(doc(db, "print_orders", currentOrderId), (snap) => {
           if (!snap.exists()) return;
           const st = snap.data().status;
@@ -1030,13 +1272,13 @@
           }
         });
       } catch (err) {
-        showError("Order save nahi ho paya (Firebase Firestore Rules check karein): " + err.message);
+        showError("Order save nahi ho paya: " + err.message);
         setPayButtonsDisabled(false);
         activeBtn.innerHTML = oldHtml;
       }
     };
 
-    // 4. Admin / Shopkeeper Hisab-Kitab, Approve & Reprint Panel
+    // 4. Admin Panel
     window.openAdminPanel = () => {
       if (!adminUnlocked) {
         const pin = prompt("Shopkeeper PIN dalein:");
@@ -1054,11 +1296,8 @@
 
     window.closeAdminPanel = () => {
       document.getElementById("adminSection").classList.add("hidden");
-      if (currentOrderId) {
-        document.getElementById("paymentSection").classList.remove("hidden");
-      } else {
-        document.getElementById("orderForm").classList.remove("hidden");
-      }
+      if (currentOrderId) document.getElementById("paymentSection").classList.remove("hidden");
+      else document.getElementById("orderForm").classList.remove("hidden");
     };
 
     window.approveOrderFromAdmin = async (orderId, amount, payMode) => {
@@ -1070,9 +1309,7 @@
         alertBox.classList.remove("hidden");
         setTimeout(() => alertBox.classList.add("hidden"), 5000);
         loadAdminData();
-      } catch (err) {
-        alert("Approve fail ho gaya: " + err.message);
-      }
+      } catch (err) { alert("Approve fail ho gaya: " + err.message); }
     };
 
     window.loadAdminData = async () => {
@@ -1097,9 +1334,7 @@
           docsList.sort((a, b) => getMillis(b.data.createdAt) - getMillis(a.data.createdAt));
         }
 
-        let todayEarnings = 0;
-        let todayBwPages = 0;
-        let todayColorPages = 0;
+        let todayEarnings = 0, todayBwPages = 0, todayColorPages = 0;
         const recentItems = [];
         cachedOrdersMap = {};
 
@@ -1130,49 +1365,28 @@
           return;
         }
 
-        listEl.innerHTML = recentItems
-          .map(({ id, data, createdMs }) => {
-            const timeStr = createdMs
-              ? new Date(createdMs).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-              : "";
-            const typeLabel = data.printType === "color" ? "Color" : "B&W";
-            const payMode = data.paymentMethod === "cash" ? "Cash" : "UPI";
-            const amountLabel = data.isReprint ? "Reprint" : `₹${data.amount || 0} (${payMode})`;
-            const st = String(data.status || "pending");
-            const badgeColor =
-              st === "printed"
-                ? "bg-emerald-100 text-emerald-700"
-                : st === "paid" || st === "printing"
-                ? "bg-blue-100 text-blue-700"
-                : "bg-amber-100 text-amber-700";
+        listEl.innerHTML = recentItems.map(({ id, data, createdMs }) => {
+          const timeStr = createdMs ? new Date(createdMs).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+          const typeLabel = data.printType === "color" ? "Color" : "B&W";
+          const payMode = data.paymentMethod === "cash" ? "Cash" : "UPI";
+          const amountLabel = data.isReprint ? "Reprint" : `₹${data.amount || 0} (${payMode})`;
+          const st = String(data.status || "pending");
+          const badgeColor = st === "printed" ? "bg-emerald-100 text-emerald-700" : (st === "paid" || st === "printing") ? "bg-blue-100 text-blue-700" : "bg-amber-100 text-amber-700";
 
-            const actionBtn =
-              st === "pending"
-                ? `<button type="button" onclick="approveOrderFromAdmin('${id}', ${Number(data.amount || 0)}, '${payMode}')"
-                    class="shrink-0 px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-semibold hover:bg-emerald-700">
-                    ✓ Approve & Print
-                  </button>`
-                : `<button type="button" onclick="reprintOrder('${id}')"
-                    class="shrink-0 px-2.5 py-1.5 rounded-lg bg-indigo-600 text-white text-[11px] font-semibold hover:bg-indigo-700">
-                    🖨️ Reprint
-                  </button>`;
+          const actionBtn = st === "pending"
+            ? `<button type="button" onclick="approveOrderFromAdmin('${id}', ${Number(data.amount || 0)}, '${payMode}')" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-semibold hover:bg-emerald-700">✓ Approve & Print</button>`
+            : `<button type="button" onclick="reprintOrder('${id}')" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-indigo-600 text-white text-[11px] font-semibold hover:bg-indigo-700">🖨️ Reprint</button>`;
 
-            return `
-              <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                <div class="min-w-0">
-                  <div class="text-xs font-semibold text-slate-800 truncate">${escapeHtml(data.fileName || "Document")}</div>
-                  <div class="text-[11px] text-slate-500 mt-0.5">
-                    ${typeLabel} • ${data.pages || 1}p × ${data.copies || 1}c • <b>${amountLabel}</b> ${timeStr ? "• " + timeStr : ""}
-                  </div>
-                  <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${badgeColor}">
-                    ${escapeHtml(st)}
-                  </span>
-                </div>
-                ${actionBtn}
+          return `
+            <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+              <div class="min-w-0">
+                <div class="text-xs font-semibold text-slate-800 truncate">${escapeHtml(data.fileName || "Document")}</div>
+                <div class="text-[11px] text-slate-500 mt-0.5">${typeLabel} • ${data.pages || 1}p × ${data.copies || 1}c • <b>${amountLabel}</b> ${timeStr ? "• " + timeStr : ""}</div>
+                <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${badgeColor}">${escapeHtml(st)}</span>
               </div>
-            `;
-          })
-          .join("");
+              ${actionBtn}
+            </div>`;
+        }).join("");
       } catch (err) {
         listEl.innerHTML = `<p class="text-xs text-red-600 text-center py-3">Error: ${escapeHtml(err.message)}</p>`;
       }
@@ -1187,10 +1401,7 @@
 
     window.reprintOrder = async (orderId) => {
       const orig = cachedOrdersMap[orderId];
-      if (!orig || !orig.fileBase64) {
-        alert("Is order ki file data uplabdh nahi hai.");
-        return;
-      }
+      if (!orig || !orig.fileBase64) { alert("Is order ki file data uplabdh nahi hai."); return; }
       if (!confirm(`"${orig.fileName || "Document"}" ko dubara print karna hai?`)) return;
 
       try {
@@ -1211,17 +1422,11 @@
         alertBox.classList.remove("hidden");
         setTimeout(() => alertBox.classList.add("hidden"), 5000);
         loadAdminData();
-      } catch (err) {
-        alert("Reprint fail ho gaya: " + err.message);
-      }
+      } catch (err) { alert("Reprint fail ho gaya: " + err.message); }
     };
 
     function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+      return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     }
 
     window.resetApp = () => location.reload();
